@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ATTEND — Teacher Dashboard</title>
+<title>真到 — Teacher Dashboard</title>
 <meta name="description" content="Teacher mockup for rotating QR attendance: start a session, project the QR, watch one check-in per student and export attendance.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -181,13 +181,13 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
 <div class="mobile-bar">
-  <a href="#overview" class="logo" data-mobile-logo>A<span>.</span>TTEND</a>
+  <a href="#overview" class="logo" data-mobile-logo>真到</a>
   <div class="right"><span class="live">Live</span><button class="menu-button" id="menuButton" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">☰</button></div>
 </div>
 <div class="overlay" id="overlay"></div>
 
 <aside class="sidebar" id="sidebar" aria-label="Teacher views">
-  <a href="#overview" class="logo" data-page="overview">A<span>.</span>TTEND</a>
+  <a href="#overview" class="logo" data-page="overview">真到</a>
   <ul>
     <li><a href="#overview" data-page="overview" class="active" aria-current="page">Overview</a></li>
     <li><a href="#session" data-page="session">Session</a></li>
@@ -368,7 +368,7 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
     pages.forEach(page => { page.hidden = page.id !== name; });
     crumb.textContent = 'TEACHER / ' + labels[name].toUpperCase();
     mainTitle.textContent = labels[name] + '.';
-    document.title = 'ATTEND — Teacher Dashboard · ' + labels[name];
+    document.title = '真到 — Teacher Dashboard · ' + labels[name];
     if (history.replaceState) history.replaceState(null, '', '#' + name);
     closeDrawer();
     window.scrollTo(0, 0);
