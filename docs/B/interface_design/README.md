@@ -2,7 +2,7 @@
 
 > **Scope:** design inputs for the **server website** (the FastAPI dashboard at
 > `/dashboard`, its pages, and the endpoints they call), not the Flutter app in `mobile/**`.
-> **Owner:** B · **Created:** 2026-11-18 · **Updated 2026-11-29 after the QR review fix.**
+> **Owner:** B · **Created:** 2026-11-18 · **Updated 2026-11-29 after the QR review fix and the revision 4 accessibility polish.**
 > **Ownership boundary:** this folder stores inputs and notes only. The page actually
 > rendered is `backend/static/dashboard.html`, which is **C's file**. Agree a change with C
 > before it is implemented; do not edit it from here.
@@ -91,15 +91,24 @@ the QR single-check-in rule: `SCHOOL_SUBNET`, `/qr-sessions/active`, `/qr-sessio
 `partial`/`verified`, `spot`, `face_only` or two-stage language. The 2026-11-18 FORM-style file
 remains a clearly labelled historical Wi-Fi-era artefact.
 
+**Revision 4 (2026-11-29):** all three current mockups were polished for accessibility without
+changing the QR flow or adding C-owned implementation. Each file now has a meta description, a
+focusable skip link to a `main` landmark, a visible focus ring, and a sequential heading outline.
+The supporting text token was darkened from `#5A6B82` to `#42536C`, and the muted display word
+from `#9AAEC2` to `#566B85`; both now clear WCAG AA at the sizes used. Measured Lighthouse scores
+are **accessibility 1.00 / best practices 1.00 / SEO 0.80** for all three. The only remaining SEO
+failure is `robots.txt`, which is a `file://` preview artefact — there is no site root to serve it.
+Details: `feedback/2026-11-24_design-system_notes.md` §"Accessibility baseline".
+
 ## Index
 
 | Date | Item | File | Status |
 |---|---|---|---|
-| 2026-11-24 | **Project overview website v1 — public intro, links to both views** | `mockups/2026-11-24_landing_mockup-v1.html` | proposal — not implemented |
+| 2026-11-24 | **Project overview website v1 — public intro, links to both views (rev 4: accessibility)** | `mockups/2026-11-24_landing_mockup-v1.html` | proposal — not implemented |
 | 2026-11-24 | Review notes for the project overview | `feedback/2026-11-24_landing_mockup-v1_notes.md` | awaiting C/D decision |
-| 2026-11-24 | **Student dashboard v1 — active session, QR, own rows (rev 2: phone + nav markers)** | `mockups/2026-11-24_student-dashboard_mockup-v1.html` | proposal — not implemented |
+| 2026-11-24 | **Student dashboard v1 — active session, QR, own rows (rev 4: phone, nav markers, accessibility)** | `mockups/2026-11-24_student-dashboard_mockup-v1.html` | proposal — not implemented |
 | 2026-11-24 | Review notes for the student dashboard | `feedback/2026-11-24_student-dashboard_mockup-v1_notes.md` | awaiting C's decision |
-| 2026-11-24 | **Teacher dashboard v1 — five pages, session control, attendance, CSV (rev 2: phone + nav markers)** | `mockups/2026-11-24_teacher-dashboard_mockup-v1.html` | proposal — not implemented |
+| 2026-11-24 | **Teacher dashboard v1 — five pages, session control, attendance, CSV (rev 4: phone, nav markers, accessibility)** | `mockups/2026-11-24_teacher-dashboard_mockup-v1.html` | proposal — not implemented |
 | 2026-11-24 | Review notes for the teacher dashboard | `feedback/2026-11-24_teacher-dashboard_mockup-v1_notes.md` | awaiting C's decision |
 | 2026-11-24 | Shared design system — palette and text hierarchy used by all three | `feedback/2026-11-24_design-system_notes.md` | authoritative reference |
 | 2026-11-18 | FORM-style landing mockup, v2 palette (#FFE14F / #192853 / #ECF4F7) — Wi-Fi era | `mockups/2026-11-18_student-attendance_mockup-v1.html` | historical — superseded by the 2026-11-24 mockup |

@@ -1,6 +1,7 @@
 # Shared design system — three views, one visual language (2026-11-24)
 
 > **Owner:** B · **Applies to:** all three `2026-11-24_*_mockup-v1.html` files in `../mockups/`.
+> **Updated:** 2026-11-29, revision 4 (accessibility polish).
 > This note is the single authoritative reference for the palette and text hierarchy. The
 > per-mockup notes only describe content and accuracy.
 > **Continuity:** this is the v2 system introduced on 2026-11-18 and rolled out to the live
@@ -26,12 +27,12 @@ identical in all three.
 | `--bg` / Canvas | `#ECF4F7` | page background |
 | `--ink` / Structure | `#192853` | sidebar, headings, body copy, primary buttons, marquee, table structure |
 | `--lime` / Signal | `#FFE14F` | active navigation, focus accent, "pass" tag, Live badge, lime band, key marker |
-| `--muted` | `#5A6B82` | supporting copy, eyebrows, captions, table headers |
+| `--muted` | `#42536C` | supporting copy, eyebrows, captions, table headers (darkened in rev 4 for WCAG AA) |
 | `--line` | `rgba(25,40,83,.16)` | dividers |
 | `--surface` | `#DCE8EE` | cards and panels (was `#DCE8EE` in v1) |
 | `--font` | Space Grotesk → Segoe UI → system-ui → Arial | headings and body |
 | `--mono` | DM Mono → SFMono-Regular → Consolas | eyebrows, labels, chips, captions |
-| Supporting | `#12624F` success · `#B45309` warning · `#C4323C` danger · `#A88600` logo dot · `#9AAEC2` muted display word | statuses and small accents only |
+| Supporting | `#12624F` success · `#B45309` warning · `#C4323C` danger · `#A88600` logo dot · `#566B85` muted display word | statuses and small accents only |
 
 Yellow is never used behind white text. Semantic chips keep green / amber / red. Fonts are
 used only when installed locally; the fallback stack is deliberate so the demo works offline.
@@ -80,7 +81,32 @@ student navigation drawers collapse; the landing hero drops to 64 px; student st
 columns (one below 420 px) and row entries become labelled cards; teacher stats become two
 columns (one below 420 px) and the roster table becomes labelled cards; both dashboards use a
 fixed navy top bar with a hamburger drawer. No colour, font or size token was changed for this
-revision.
+revision. Revision 4 changed two text tokens only (see below); the layout rules still hold.
+
+## Accessibility baseline (revision 4, 2026-11-29)
+
+All three standalone mockups were re-audited in Chrome/Lighthouse from their `file://` previews.
+The visual composition, QR copy and responsive breakpoints were kept; only semantics and text
+contrast changed.
+
+| Item | Revision 4 rule | Reason |
+|---|---|---|
+| Page metadata | One `<meta name="description">` per file | Lighthouse SEO; no file-name-only pages |
+| Landmarks | One `<main id="main" tabindex="-1">` per file; labelled `nav` / `aside` | Skip link target is focusable; screen-reader navigation |
+| Skip link | `Skip to main content` before the first bar, visible on focus | Keyboard users can bypass repeated navigation |
+| Focus ring | `:focus-visible` = 2 px lime outline, 3 px offset | Consistent with the lime signal token |
+| Headings | One `h1` per page; card/section titles are `h2`; no `h3` before `h2` | Fixes the heading-order failure in both dashboards |
+| Teacher page title | The single `h1` is visually hidden and updated by `showPage()`; the five page titles are `h2` | Five visible `h1` elements were duplicates |
+| Hash targets | Every `href="#..."` resolves to a real element ID | Axe treated broken teacher page links as failed skip links |
+| Small text | `--muted = #42536C` (6.26:1 on `--surface`, 7.02:1 on `--bg`) | Old `#5A6B82` was 4.35:1 at 10 px |
+| Display accent | `#566B85` for the muted record word (4.91:1 on `--bg`) | Old `#9AAEC2` was 2.04:1 and failed the 3:1 large-text rule |
+
+Measured result after the fix: **accessibility 1.00, best practices 1.00, SEO 0.80** on all
+three files; no console errors and no horizontal overflow at the preview widths. The only
+remaining audit failure is `robots.txt`, which cannot be fixed for a standalone `file://`
+preview — there is no site root. It is not a mockup content defect and must be re-checked when
+the designs are published over HTTP. C should keep this baseline when implementing the real
+dashboard; these files remain proposals only.
 
 ## What is deliberately NOT in these mockups
 

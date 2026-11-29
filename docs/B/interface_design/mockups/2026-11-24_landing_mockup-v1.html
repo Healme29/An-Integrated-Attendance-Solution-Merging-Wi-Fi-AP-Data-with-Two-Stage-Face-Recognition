@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ATTEND — Project Overview</title>
+<meta name="description" content="Project overview for rotating QR attendance: school subnet, current QR token and one matching selfie produce one check-in per session.">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +12,7 @@
 
 <style>
 :root {
-  --bg: #ECF4F7; --ink: #192853; --lime: #FFE14F; --muted: #5A6B82;
+  --bg: #ECF4F7; --ink: #192853; --lime: #FFE14F; --muted: #42536C;
   --line: rgba(25,40,83,.16); --surface: #DCE8EE;
   --font: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
   --mono: 'DM Mono', 'SFMono-Regular', Consolas, monospace;
@@ -21,6 +22,10 @@
 html { scroll-behavior: smooth; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font); overflow-x: hidden; }
 a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.skip-link { position: absolute; left: -9999px; top: 8px; z-index: 100; padding: 10px 14px; border-radius: 8px; background: var(--ink); color: white; font-family: var(--mono); font-size: 12px; text-transform: uppercase; }
+.skip-link:focus { left: 8px; }
+main[tabindex="-1"]:focus { outline: none; }
 .container { width: min(1400px, 90%); margin: auto; }
 
 nav { height: 88px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
@@ -125,8 +130,9 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
 </head>
 
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <div class="container">
-  <nav>
+  <nav aria-label="Primary">
     <a href="#top" class="logo">A<span>.</span>TTEND</a>
     <ul class="nav-links" id="navLinks">
       <li><a href="#top">Overview</a></li>
@@ -135,7 +141,7 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
       <li><a href="#dashboards">Dashboards</a></li>
     </ul>
     <a href="2026-11-24_teacher-dashboard_mockup-v1.html" class="nav-cta">Teacher Dashboard ↗</a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navLinks">☰</button>
   </nav>
 
   <header class="hero" id="top">
@@ -161,7 +167,8 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
   </div>
 </div>
 
-<main class="container">
+<main id="main" tabindex="-1">
+  <div class="container">
   <section class="section" id="conditions">
     <div class="section-heading reveal">
       <div><p class="section-label">01 / THE CONDITIONS</p><h2>Nothing is<br>assumed.</h2></div>
@@ -191,7 +198,7 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
       </article>
     </div>
   </section>
-</main>
+  </div>
 
 <section class="about" id="flow">
   <div class="container about-grid reveal">
@@ -232,6 +239,7 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
     </a>
   </div>
 </section>
+</main>
 
 <div class="container">
   <footer>

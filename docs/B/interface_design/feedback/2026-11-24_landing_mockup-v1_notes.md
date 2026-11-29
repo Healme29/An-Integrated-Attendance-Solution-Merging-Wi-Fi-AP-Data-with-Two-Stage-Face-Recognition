@@ -8,6 +8,17 @@
 > Palette and text hierarchy: `2026-11-24_design-system_notes.md` (identical in all three).
 > Current backend facts: `docs/B/current_system_qr.md` · decisions `docs/B/DECISIONS.md` D-015–D-017.
 
+## Revision 4 (2026-11-29) — accessibility polish
+
+- Added a meta description, a labelled primary `nav`, a focusable `main` landmark with a skip
+  link, and a visible lime focus ring. `main` now contains all three content sections, not only
+  the first one.
+- Kept the one `h1` → three `h2` → four `h3` outline unchanged; no QR copy or endpoint changed.
+- Darkened `--muted` to `#42536C` for the small mono labels on `--surface`.
+- Measured Lighthouse: **accessibility 1.00 / best practices 1.00 / SEO 0.80**, no console
+  errors, no horizontal overflow. The only remaining SEO failure is `robots.txt`, which is a
+  `file://` preview artefact; see the shared design-system note §"Accessibility baseline".
+
 ## What this view shows
 
 1. **Hero** — `A.TTEND` logo, the unchanged display headline "THREE SIGNALS. ONE ATTENDANCE.",

@@ -7,6 +7,19 @@
 > Palette and text hierarchy: `2026-11-24_design-system_notes.md` (identical in all three).
 > Current backend facts: `docs/B/current_system_qr.md` · decisions `docs/B/DECISIONS.md` D-015–D-017.
 
+## Revision 4 (2026-11-29) — accessibility polish
+
+- Wrapped the page body in a focusable `main` landmark and added a skip link before the mobile
+  bar; the primary `nav` is now labelled.
+- Promoted the two card titles and "Today's rows" from `h3` to `h2`, giving one `h1` followed by
+  four `h2` elements and no skipped level.
+- Darkened `--muted` from `#5A6B82` to `#42536C` (4.35:1 → 6.26:1 on cards) and the record
+  display word from `#9AAEC2` to `#566B85` (2.04:1 → 4.91:1). Added a visible focus ring.
+- No QR flow text changed: one selfie, one check-in per session, `409` on a repeat.
+- Measured Lighthouse: **accessibility 1.00 / best practices 1.00 / SEO 0.80**, no console
+  errors, no horizontal overflow. The only remaining SEO failure is `robots.txt`, a `file://`
+  preview artefact; see the shared design-system note §"Accessibility baseline".
+
 ## Revision 2 (2026-11-25) — phone layout and persistent navigation markers
 
 The same revision applied to the teacher dashboard is applied here, using the student's

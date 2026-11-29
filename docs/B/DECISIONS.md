@@ -509,3 +509,30 @@
   unreachable; that is an environment issue, not a code change. Helper scripts live in
   the session temp folder, not in the repository.
 - **Revisit by:** the next successful `git fetch`/`git push` over normal HTTPS.
+
+### D-019 — Fix mockup accessibility in place, not by redesigning or delegating it
+
+- **Date:** 2026-11-29 · **Stage:** M3 review fix (PR #18, revision 4)
+- **Problem:** after the QR-content revision the three standalone mockups still failed Lighthouse
+  accessibility checks. Should B leave them as C-owned implementation problems, fix them in the
+  proposal files, or redesign all three from scratch?
+- **Options:** (1) leave the failures and hand a defect list to C — fastest now, but the
+  proposal would model bad semantics; (2) fix semantics and text tokens in the mockups only —
+  small, measured change, but the tokens must be kept in sync when C implements; (3) full visual
+  redesign — more polish, but it would invalidate the agreed v2 palette and add review churn.
+- **Evidence:** before the fix, Lighthouse accessibility was 1.00 / 0.90 / 0.88 (landing /
+  student / teacher). Failures were `#5A6B82` on `#DCE8EE` at 10 px = **4.35:1** (< 4.5),
+  `#9AAEC2` on `#ECF4F7` = **2.04:1** (< 3 for large text), `h3` before `h2`, five visible `h1`
+  elements, no `main`, and six broken `href="#..."` targets. After the fix, all three files
+  measured **1.00 / 1.00 / 0.80** (accessibility / best practices / SEO); only `robots.txt`
+  remains, which is a `file://` preview artefact. New ratios: `#42536C` on `#DCE8EE` = **6.26:1**,
+  `#566B85` on `#ECF4F7` = **4.91:1**. Browser checks found no console errors or horizontal
+  overflow, and all five teacher page switches worked.
+- **Decision:** option 2. Mockups stay standalone proposals and keep the v2 visual language; only
+  metadata, landmarks, heading levels, hash targets, focus styling and two text tokens changed.
+  `backend/static/dashboard.html` and the Flutter app remain C-owned and untouched.
+- **Consequences:** the shared design-system note is now the authority for the two revised text
+  tokens. C must carry the same baseline into the real dashboard; the `robots.txt` finding must
+  be re-checked when these files are published over HTTP rather than opened as files.
+- **Revisit by:** when C implements the dashboard, or immediately if a mockup is published on a
+  real site root.

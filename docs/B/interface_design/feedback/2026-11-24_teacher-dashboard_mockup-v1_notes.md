@@ -8,6 +8,22 @@
 > Palette and text hierarchy: `2026-11-24_design-system_notes.md` (identical in all three).
 > Current backend facts: `docs/B/current_system_qr.md` · decisions `docs/B/DECISIONS.md` D-015–D-017.
 
+## Revision 4 (2026-11-29) — accessibility polish
+
+- Replaced the five visible `h1` page titles with one visually hidden `h1` inside a focusable
+  `main` landmark; the five page titles are now `h2`, and `showPage()` updates the hidden `h1`,
+  breadcrumb and `document.title` together.
+- Gave the sidebar a label and added a skip link before the mobile bar. Every `href="#..."`
+  now resolves to a real page ID (`overview`, `session`, `attendance`, `classes`, `students`),
+  which fixes the axe "skip links are not focusable" finding caused by broken hash targets.
+- Darkened `--muted` from `#5A6B82` to `#42536C` and added a visible focus ring. Card titles
+  changed from `h3` to `h2` to keep a sequential outline.
+- Verified all five page switches: only the selected `section.page` is visible, the hidden `h1`
+  and breadcrumb match it. No QR flow text or endpoint changed.
+- Measured Lighthouse: **accessibility 1.00 / best practices 1.00 / SEO 0.80**, no console
+  errors, no horizontal overflow. The only remaining SEO failure is `robots.txt`, a `file://`
+  preview artefact; see the shared design-system note §"Accessibility baseline".
+
 ## Revision 2 (2026-11-25) — mobile layout and persistent navigation markers
 
 - **Phone layout:** below 768 px the sidebar becomes a hamburger drawer (overlay, `Escape`

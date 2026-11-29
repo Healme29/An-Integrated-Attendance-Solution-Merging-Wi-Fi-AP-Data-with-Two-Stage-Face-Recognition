@@ -306,6 +306,23 @@ own weeks; nobody waits for A to hand out steps. Every member maintains
 
 ## 5. Progress Log (append newest entry at the top)
 
+### 2026-11-29 — B: PR #18 mockups polished to revision 4
+
+- **Scope:** the three current `2026-11-24_*_mockup-v1.html` files received an accessibility
+  polish pass without changing the rotating-QR copy or the C-owned implementation boundary.
+  Each file now has a meta description, a focusable `main` landmark with a skip link, a visible
+  focus ring, and a sequential heading outline. `--muted` moved from `#5A6B82` to `#42536C` and
+  the record display word from `#9AAEC2` to `#566B85` to clear WCAG AA at the sizes used.
+- **Teacher-specific fix:** five visible `h1` page titles became one hidden `h1` plus five `h2`
+  page titles; broken `href="#..."` targets were replaced with real page IDs, which removed the
+  axe skip-link failure. All five page switches were rechecked in the browser.
+- **Measured audit:** Lighthouse on the three `file://` previews reports **accessibility 1.00 /
+  best practices 1.00 / SEO 0.80**, with no console errors and no horizontal overflow. The only
+  remaining failure is `robots.txt`, a site-root artefact that cannot be fixed in a standalone
+  preview. Details: `docs/B/interface_design/feedback/2026-11-24_design-system_notes.md`
+  §"Accessibility baseline" and the three per-mockup review notes.
+- **PR #18:** revision 4 is pushed on `task-b` for review; the merge remains with the team.
+
 ### 2026-11-29 — B: PR #18 documentation aligned with the current QR system
 
 - **Scope:** the reviewer's stale-file list under `docs/B/` was addressed before merge.
