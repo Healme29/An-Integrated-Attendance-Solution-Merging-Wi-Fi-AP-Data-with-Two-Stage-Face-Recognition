@@ -94,9 +94,9 @@ body:not(.ready) .sidebar, body:not(.ready) .sidebar li a { transition: none; }
 .tag-live { background: var(--lime); color: var(--ink); font-weight: 500; }
 .tag-idle { background: var(--ink); color: white; }
 
-.phase-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 6px; }
-.phase-strip span { font-family: var(--mono); font-size: 11px; text-transform: uppercase; border: 1px solid var(--ink); border-radius: 30px; padding: 9px 14px; }
-.phase-strip span.on { background: var(--ink); color: var(--lime); }
+.flow-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 6px; }
+.flow-strip span { font-family: var(--mono); font-size: 11px; text-transform: uppercase; border: 1px solid var(--ink); border-radius: 30px; padding: 9px 14px; }
+.flow-strip span.on { background: var(--ink); color: var(--lime); }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 20px; border-radius: 40px; font-size: 13px; font-weight: 600; transition: .25s; }
 .button.primary { background: var(--lime); color: var(--ink); }
@@ -112,8 +112,8 @@ tr:last-child td { border-bottom: 0; }
 td.name { font-weight: 600; }
 td.mono { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--muted); }
 .chip { font-family: var(--mono); font-size: 10px; text-transform: uppercase; padding: 5px 10px; border-radius: 30px; display: inline-block; }
-.chip.verified { color: var(--success); border: 1px solid var(--success); }
-.chip.partial { color: var(--warning); border: 1px solid var(--warning); }
+.chip.present, .chip.enrolled { color: var(--success); border: 1px solid var(--success); }
+.chip.pending { color: var(--warning); border: 1px solid var(--warning); }
 .chip.pending, .chip.absent { color: var(--danger); border: 1px solid var(--danger); }
 .actions { margin-top: 24px; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
 .actions a { font-family: var(--mono); font-size: 12px; border-bottom: 1px solid var(--ink); padding-bottom: 5px; white-space: nowrap; }
@@ -152,7 +152,7 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
   .field .val { text-align: left; }
   .button { width: 100%; }
   .actions { flex-direction: column; align-items: flex-start; }
-  .phase-strip span { font-size: 10px; padding: 8px 11px; }
+  .flow-strip span { font-size: 10px; padding: 8px 11px; }
 
   table, thead, tbody, tr, th, td { display: block; }
   thead { display: none; }
@@ -209,8 +209,8 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
       </div>
       <div class="stats">
         <div class="stat"><div class="label">In class</div><div class="value">24</div><div class="foot">DEMO CLASS ROSTER</div></div>
-        <div class="stat"><div class="label">Verified</div><div class="value">18</div><div class="foot">FINAL CHECK COMPLETE</div></div>
-        <div class="stat"><div class="label">Partial</div><div class="value">04</div><div class="foot">START / SPOT ONLY</div></div>
+        <div class="stat"><div class="label">Present</div><div class="value">18</div><div class="foot">ONE CHECK-IN PER STUDENT</div></div>
+        <div class="stat"><div class="label">Pending</div><div class="value">04</div><div class="foot">NO CHECK-IN YET</div></div>
         <div class="stat"><div class="label">Absent</div><div class="value">02</div><div class="foot">NO ROW THIS SESSION</div></div>
       </div>
       <div class="cols">
@@ -229,7 +229,7 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
           <div class="card-head"><div><h3>Jump to</h3><p class="meta">ONE PAGE PER TASK</p></div><span class="num">02 ↗</span></div>
           <div class="card-pad">
             <div class="list-item"><div><strong>Run the session</strong><small>START / SPOT / END / CLOSED</small></div><a href="#session" data-page="session" class="button ghost" style="margin:0;width:auto;padding:10px 16px;font-size:11px">OPEN ↗</a></div>
-            <div class="list-item"><div><strong>Check attendance</strong><small>VERIFY / PARTIAL / PENDING / ABSENT</small></div><a href="#attendance" data-page="attendance" class="button ghost" style="margin:0;width:auto;padding:10px 16px;font-size:11px">OPEN ↗</a></div>
+            <div class="list-item"><div><strong>Check attendance</strong><small>PRESENT / PENDING / ABSENT</small></div><a href="#attendance" data-page="attendance" class="button ghost" style="margin:0;width:auto;padding:10px 16px;font-size:11px">OPEN ↗</a></div>
             <div class="list-item"><div><strong>Manage classes</strong><small>DEMO CLASS · DEMO ROOM A</small></div><a href="#classes" data-page="classes" class="button ghost" style="margin:0;width:auto;padding:10px 16px;font-size:11px">OPEN ↗</a></div>
           </div>
         </article>
@@ -243,19 +243,19 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
         <h1 class="page-title" id="title-session">Session control.</h1>
       </div>
       <article class="card">
-        <div class="card-head"><div><h3>Active session</h3><p class="meta">POST /qr-sessions/start · PHASE CONTROL</p></div><span class="num">01 ↗</span></div>
+        <div class="card-head"><div><h3>Active session</h3><p class="meta">POST /qr-sessions/start · ACTIVE QR SESSION</p></div><span class="num">01 ↗</span></div>
         <div class="card-pad">
           <div class="field"><span class="key">Class</span><span class="val">Demo Class</span></div>
           <div class="field"><span class="key">Room</span><span class="val">Demo Room A</span></div>
           <div class="field"><span class="key">Current token</span><span class="val">A7K2Q9</span></div>
           <div class="field"><span class="key">Rotation</span><span class="val">5 s · grace 10 s</span></div>
-          <div class="field"><span class="key">State</span><span class="tag tag-live">Active · Start</span></div>
-          <div class="phase-strip"><span class="on">Start</span><span>Spot (optional)</span><span>End</span><span>Closed</span></div>
+          <div class="field"><span class="key">State</span><span class="tag tag-live">Active · QR live</span></div>
+          <div class="flow-strip"><span class="on">Session started</span><span>QR rotating</span><span>One check-in</span><span>Session closed</span></div>
           <div class="buttons">
-            <a href="#attendance" data-page="attendance" class="button primary">START FINAL ATTENDANCE ↗</a>
+            <a href="http://127.0.0.1:8000/qr-sessions/active/qr.png" class="button primary">VIEW QR ↗</a>
             <a href="#attendance" data-page="attendance" class="button ghost">END SESSION</a>
           </div>
-          <p class="panel-caption" style="margin-top:20px">A PHASE CHANGE ISSUES A NEW TOKEN — THE OLD QR STOPS WORKING IMMEDIATELY</p>
+          <p class="panel-caption" style="margin-top:20px">ENDING THE SESSION INVALIDATES THE TOKEN — ONE CHECK-IN PER STUDENT IS FINAL</p>
         </div>
       </article>
     </section>
@@ -269,13 +269,13 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
       <article class="card">
         <div class="card-head"><div><h3>Live attendance</h3><p class="meta">GET /attendance/roster?qr_session_id=1 · ONE ROW PER STUDENT</p></div><span class="num">01 ↗</span></div>
         <table>
-          <thead><tr><th>Student</th><th>Check</th><th>Start</th><th>End</th><th>Status</th></tr></thead>
+          <thead><tr><th>Student</th><th>Check-in</th><th>Time</th><th>Token</th><th>Status</th></tr></thead>
           <tbody>
-            <tr><td class="name" data-label="Student">Demo Student 1</td><td class="mono" data-label="Check">end</td><td data-label="Start">08:01</td><td data-label="End">09:58</td><td data-label="Status"><span class="chip verified">verified</span></td></tr>
-            <tr><td class="name" data-label="Student">Demo Student 2</td><td class="mono" data-label="Check">spot</td><td data-label="Start">08:02</td><td data-label="End">—</td><td data-label="Status"><span class="chip partial">partial</span></td></tr>
-            <tr><td class="name" data-label="Student">Demo Student 3</td><td class="mono" data-label="Check">start</td><td data-label="Start">08:04</td><td data-label="End">—</td><td data-label="Status"><span class="chip partial">partial</span></td></tr>
-            <tr><td class="name" data-label="Student">Demo Student 4</td><td class="mono" data-label="Check">—</td><td data-label="Start">—</td><td data-label="End">—</td><td data-label="Status"><span class="chip absent">absent</span></td></tr>
-            <tr><td class="name" data-label="Student">Demo Student 5</td><td class="mono" data-label="Check">—</td><td data-label="Start">—</td><td data-label="End">—</td><td data-label="Status"><span class="chip pending">pending</span></td></tr>
+            <tr><td class="name" data-label="Student">Demo Student 1</td><td class="mono" data-label="Check-in">QR check</td><td data-label="Time">08:01</td><td data-label="Token">A7K2Q9</td><td data-label="Status"><span class="chip present">present</span></td></tr>
+            <tr><td class="name" data-label="Student">Demo Student 2</td><td class="mono" data-label="Check-in">QR check</td><td data-label="Time">08:02</td><td data-label="Token">B4M7X2</td><td data-label="Status"><span class="chip present">present</span></td></tr>
+            <tr><td class="name" data-label="Student">Demo Student 3</td><td class="mono" data-label="Check-in">QR check</td><td data-label="Time">08:04</td><td data-label="Token">C8T1R5</td><td data-label="Status"><span class="chip present">present</span></td></tr>
+            <tr><td class="name" data-label="Student">Demo Student 4</td><td class="mono" data-label="Check-in">—</td><td data-label="Time">—</td><td data-label="Token">—</td><td data-label="Status"><span class="chip absent">absent</span></td></tr>
+            <tr><td class="name" data-label="Student">Demo Student 5</td><td class="mono" data-label="Check-in">—</td><td data-label="Time">—</td><td data-label="Token">—</td><td data-label="Status"><span class="chip pending">pending</span></td></tr>
           </tbody>
         </table>
         <div class="actions">
@@ -311,9 +311,9 @@ footer { padding: 24px clamp(22px, 4vw, 48px); border-top: 1px solid var(--line)
       <article class="card">
         <div class="card-head"><div><h3>Enrolled students</h3><p class="meta">GET /students/?nim= · ENROLLMENT VIA /faces/enroll</p></div><span class="num">01 ↗</span></div>
         <div class="card-pad">
-          <div class="list-item"><div><strong>Demo Student 1</strong><small>F25040101 · 5 EMBEDDINGS</small></div><span class="chip verified">enrolled</span></div>
-          <div class="list-item"><div><strong>Demo Student 2</strong><small>F25040126 · 5 EMBEDDINGS</small></div><span class="chip verified">enrolled</span></div>
-          <div class="list-item"><div><strong>Demo Student 3</strong><small>F25040128 · 3 EMBEDDINGS</small></div><span class="chip verified">enrolled</span></div>
+          <div class="list-item"><div><strong>Demo Student 1</strong><small>F25040101 · 5 EMBEDDINGS</small></div><span class="chip enrolled">enrolled</span></div>
+          <div class="list-item"><div><strong>Demo Student 2</strong><small>F25040126 · 5 EMBEDDINGS</small></div><span class="chip enrolled">enrolled</span></div>
+          <div class="list-item"><div><strong>Demo Student 3</strong><small>F25040128 · 3 EMBEDDINGS</small></div><span class="chip enrolled">enrolled</span></div>
           <div class="list-item"><div><strong>Demo Student 4</strong><small>F25040130 · 0 EMBEDDINGS</small></div><span class="chip pending">not enrolled</span></div>
         </div>
       </article>

@@ -1,12 +1,13 @@
 # Review notes — `2026-11-18_student-attendance_mockup-v1.html`
 
-> **HISTORICAL RECORD — SUPERSEDED (2026-11-24).** This page documents the Wi-Fi/ARP
-> presence design that existed before `origin/main` was pulled. The running system at
-> `011840a` uses rotating QR sessions, `SCHOOL_SUBNET`, classes, teacher login and liveness;
-> `wifi_scanner.py`, `/wifi/*`, `/schedules/*`, `/me/prompt`, `ap_bssid`, `face_only` and the
+> **HISTORICAL RECORD — SUPERSEDED (2026-11-24, re-labelled 2026-11-29).** This page documents
+> the Wi-Fi/ARP presence design that existed before `origin/main` was pulled. The current system
+> at `5086140` uses rotating QR sessions, `SCHOOL_SUBNET`, classes, teacher login, liveness and
+> **one check-in per student per session**. `wifi_scanner.py`, `/wifi/*`, `/schedules/*`,
+> `/me/prompt`, `ap_bssid`, `face_only`, `partial`, `verified`, `/attendance/preflight` and the
 > 209-test suite no longer exist. Keep this file only as dated evidence of the validation
 > method and of decisions D-001–D-014.
-> Current system: `docs/B/current_system_qr.md` · direction decision: `docs/B/DECISIONS.md` D-015 ·
+> Current system: `docs/B/current_system_qr.md` · decisions: `docs/B/DECISIONS.md` D-015–D-017 ·
 > archived Wi-Fi code: branch `wifi-backup-prepull` (`a9ca24d`).
 
 > **Owner:** B · **Status:** proposal for C, not an implementation · **Input:** the
@@ -25,22 +26,21 @@
 |---|---|---|
 | `FORM — Creative Studio` title / `F.RM` logo | `ATTEND — Student Attendance System` / `A.TTEND` | Names the actual project |
 | "Selected Work" with two Unsplash photos | "Attendance Sheet" with two CSS data panels | Removes external image requests (offline demo) and shows product data instead of stock photography |
-| "Design with purpose / think differently" marquee | `CORRECT AP / VALID CLASS WINDOW / START + END SELFIE` | The three conditions for attendance |
+| "Design with purpose / think differently" marquee | ARCHIVED MARQUEE — DO NOT FOLLOW | Replaced in v2 by `SCHOOL NETWORK / CURRENT QR TOKEN / ONE SELFIE` |
 | Creative-studio hero copy | "Three signals. One attendance." + the exact rule | Matches the system's decision logic |
-| "Who we are" lime band | "How it decides": AP → window → start face → end face | Explains the four-step flow and the strict-mode 403 |
+| "Who we are" lime band | "How it decides": archived AP → window → start/end face | Historical evidence only; current flow is subnet → QR token → one selfie |
 | "Let's make it happen" contact | "Open the dashboard" shortcuts to `/dashboard` and `/docs` | Useful operator action instead of a fictitious studio email |
 | `hello@example.com`, `© FORM STUDIO` | live URLs, `© Student Attendance System` | No placeholder identity left in the mockup |
 
 ## Accuracy constraints built into the copy
 
-- Statuses are only `verified`, `partial` and `face_only` — these are the values the
-  backend actually writes.
-- Strict mode is described honestly: an off-network device gets `403` and **no row**;
-  it does not silently become `face_only` (D-006).
-- Wi-Fi is labelled AP-coverage level, not room-presence proof. No claim stronger than
-  `network_validation.md` / `DECISIONS.md`.
-- The phone app's pre-camera check order (`/schedules/active` then
-  `/attendance/preflight`) is stated, so the web design cannot imply a different flow.
+- Current statuses are `present`, `pending` and `absent`; the archived `verified`,
+  `partial` and `face_only` values below are not implemented in v2 (D-016).
+- Current failure behavior: outside `SCHOOL_SUBNET` → `403`, invalid/expired token → `400`,
+  wrong face or identity mismatch → `403`, repeat check-in → `409`. No row is written.
+- Presence is the client IP in `SCHOOL_SUBNET`, not AP coverage and not room-level proof.
+- The current app validates a token at `POST /qr-sessions/validate` before
+  `POST /attendance/check-qr`; there is no `/schedules/active` or `/attendance/preflight`.
 - All people are `Demo Student N` from `seed_demo.py`. No NIM, MAC or face photo is
   embedded; the names are explicitly marked illustrative.
 
@@ -97,7 +97,7 @@ was restyled **without changing any presentation logic**:
   table, tab, modal and form-focus treatment; the active sheet tab now uses the yellow
   underline.
 - **Operations** — Attendance, Wi-Fi Scanner and Recognition Demo inherit the same
-  chip language (`verified`, `partial`, `face_only`), buttons and toasts.
+  archived chip language (`verified`, `partial`, `face_only`), buttons and toasts (superseded in v2).
 - Inline architecture-diagram gradients and the two Chart.js colour arrays were moved
   to the new palette as well.
 - Two layout defects were corrected while restyling: wide tables/charts no longer
@@ -106,8 +106,9 @@ was restyled **without changing any presentation logic**:
 
 Verified in the browser at 800 px and 1000 px: no horizontal overflow, sidebar
 `rgb(25,40,83)`, active item and "Live" badge `rgb(255,225,79)`, canvas
-`rgb(236,244,247)`. The seeded instance still shows 5 students / 4 verified / 11
-rows. C should review before this is merged, since the file is theirs.
+`rgb(236,244,247)`. The archived Wi-Fi-era seeded instance showed 5 students / 4 verified /
+11 rows; the current seed uses one check-in per session. C should review before this is
+merged, since the file is theirs.
 
 ---
 
@@ -155,8 +156,9 @@ No backend code, schema, attendance rule, Wi-Fi rule or API contract was changed
 
 ### Verification actually performed
 
-- `./venv/bin/python -m pytest backend/tests -q` → **209 passed** (4 pre-existing
-  deprecation warnings; no failures).
+- `./venv/bin/python -m pytest backend/tests -q` → **209 passed** on the archived Wi-Fi-era
+  branch (4 pre-existing deprecation warnings; no failures). The current suite on
+  `task-b` merged with `5086140` is **42 passed**.
 - Browser checks on `http://127.0.0.1:8000/dashboard` (empty real DB) and
   `http://127.0.0.1:8097/dashboard` (seeded DB): local date `2026-11-18`, no debug
   card, MAC-only edit dialog, escaped HTML probes, no horizontal overflow,

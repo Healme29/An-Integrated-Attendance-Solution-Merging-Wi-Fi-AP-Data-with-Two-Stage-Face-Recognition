@@ -306,6 +306,30 @@ own weeks; nobody waits for A to hand out steps. Every member maintains
 
 ## 5. Progress Log (append newest entry at the top)
 
+### 2026-11-29 — B: PR #18 documentation aligned with the current QR system
+
+- **Scope:** the reviewer's stale-file list under `docs/B/` was addressed before merge.
+  `demo_runbook.md`, `demo_environment.md`, `network_validation.md`, `offline_fallback.md`,
+  `deployment_guide.md`, `hardening_checklist.md`, `current_system_qr.md`, `DECISIONS.md` and
+  `report_chapter_outline.md` now describe `origin/main = 5086140`, not the archived Wi-Fi/ARP
+  design. Direction and scope decisions are recorded as D-015–D-018.
+- **Flow rule:** every current document, demo and mockup uses `SCHOOL_SUBNET`,
+  `GET /qr-sessions/active`, `GET /qr-sessions/active/token`, `POST /qr-sessions/validate` and
+  `POST /attendance/check-qr`. A student takes **one selfie** and gets **one check-in per
+  session**; a repeat is refused with `409`. There is no two-stage start/end pair, no `face_only`
+  status and no AP/BSSID/ARP or MAC-scan claim.
+- **Interface material:** the three current HTML mockups and their review notes were revised to
+  revision 3, with the endpoint chain, present/pending/absent roster values and the `409` rule.
+  They remain proposals only: the real dashboard and Flutter app stay C-owned. The 2026-11-18
+  Wi-Fi-era mockup is explicitly labelled historical, and the Wi-Fi implementation remains
+  preserved on `wifi-backup-prepull` (`a9ca24d`).
+- **Pull and evidence:** normal `github.com` HTTPS was blocked, so `main` was fetched through the
+  GitHub REST API and its commits, trees and blobs were verified by SHA before merging.
+  `git merge --no-edit origin/main` produced `9775c49`; `backend/tests/test_schema.py` remains
+  tracked, and `.\.venv\Scripts\python.exe -m pytest backend/tests -q` reports **42 passed**.
+- **PR #18:** the fixes were prepared on `task-b` for review; the merge itself is left to the
+  team.
+
 ### 2026-11-25 — A: database policy = current schema only; dev database rebuilt fresh (measured)
 
 - **Decision:** the project no longer supports the removed schedule-based database. `init_db`

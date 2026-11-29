@@ -2,7 +2,7 @@
 
 > **Scope:** design inputs for the **server website** (the FastAPI dashboard at
 > `/dashboard`, its pages, and the endpoints they call), not the Flutter app in `mobile/**`.
-> **Owner:** B · **Created:** 2026-11-18 · **Updated after the 2026-11-13 project pull.**
+> **Owner:** B · **Created:** 2026-11-18 · **Updated 2026-11-29 after the QR review fix.**
 > **Ownership boundary:** this folder stores inputs and notes only. The page actually
 > rendered is `backend/static/dashboard.html`, which is **C's file**. Agree a change with C
 > before it is implemented; do not edit it from here.
@@ -37,23 +37,26 @@ binary; put a short note file beside any image that is committed.
 
 ## Current behaviour a designer must design around
 
-> Updated 2026-11-24 after `git pull origin main` (`011840a`). The 2026-11-18 note below was
+> Updated 2026-11-29 after merging `origin/main = 5086140`. The 2026-11-18 note below was
 > replaced; the Wi-Fi/ARP design it described is archived on `wifi-backup-prepull` (`a9ca24d`).
-> Source of truth: `../current_system_qr.md` · decision: `../DECISIONS.md` D-015.
+> Source of truth: `../current_system_qr.md` · decisions: `../DECISIONS.md` D-015–D-017.
 
 - The teacher dashboard at `/dashboard` is C's file. The current backend has no `/wifi/*`,
-  `/schedules/*` or `/prompt/*` routes. The live endpoints are `/teachers/*`, `/classes/*`,
-  `/qr-sessions/*`, `/students/*`, `/faces/*` and `/attendance/*`.
+  `/schedules/*` or `/prompt/*` routes. The design-relevant endpoints are:
+  `GET /qr-sessions/active`, `GET /qr-sessions/active/token`,
+  `GET /qr-sessions/active/qr.png`, `POST /qr-sessions/validate`,
+  `POST /attendance/check-qr?student_id=&token=`, `GET /attendance/roster?qr_session_id=`,
+  `GET /attendance/export/csv?qr_session_id=`, plus `/teachers/*` and `/classes/*`.
 - Presence proof is the **client IP inside `SCHOOL_SUBNET`** (default `192.168.0.0/16`,
   loopback allowed). An address outside it gets `403` and **no row** — never a `face_only`
   row, a status that no longer exists. Do not claim room-level verification: this is a subnet
   gate, not an AP/BSSID check.
-- Student flow: log in by NIM → scan the projected QR → selfie →
-  `POST /attendance/check-qr?student_id=&token=`. The token rotates every 5 s with a 10 s
-  grace on the previous one; a phase change issues a new token and invalidates the old one.
-- Session phases are `start → spot (optional) → end → closed`. Rows are `partial` for
-  start/spot and `verified` for end; the roster collapses them into
-  `verified / partial / pending / absent`. Manual attendance is teacher-only and after close.
+- Student flow: log in by NIM → scan the projected QR → take **one selfie** →
+  `POST /attendance/check-qr?student_id=&token=` with a multipart image. The token rotates
+  every 5 s with a 10 s grace on the previous one; ending the session invalidates the token.
+- **One check-in per student per session.** A repeat returns `409`; there is no start/end pair
+  of selfies and no `partial`/`verified` status. The roster shows present or pending for each
+  enrolled student. Manual attendance is teacher-only and after close.
 - Teacher actions require a Bearer token from `POST /teachers/login`. Status chips and copy
   must use the API's own values; do not invent statuses.
 - The previous FORM-style mockup and all Wi-Fi measurements are dated evidence only. If a
@@ -81,6 +84,12 @@ a `●` marker on the current page and a `✓` marker on visited pages (`session
 was renamed to "Attendance" in the UI because it is jargon for the class list; the API endpoint
 keeps its name. Details are in the review notes and in
 `feedback/2026-11-24_design-system_notes.md` §"Navigation state".
+
+**Revision 3 (2026-11-29):** all three current mockups and their review notes were aligned with
+the QR single-check-in rule: `SCHOOL_SUBNET`, `/qr-sessions/active`, `/qr-sessions/validate`,
+`/attendance/check-qr`, one selfie, one check-in per student per session (`409`), and no
+`partial`/`verified`, `spot`, `face_only` or two-stage language. The 2026-11-18 FORM-style file
+remains a clearly labelled historical Wi-Fi-era artefact.
 
 ## Index
 

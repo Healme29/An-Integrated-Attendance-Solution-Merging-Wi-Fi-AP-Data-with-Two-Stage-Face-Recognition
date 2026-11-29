@@ -14,7 +14,7 @@
 |---|---|---|
 | Project opening website | `../mockups/2026-11-24_landing_mockup-v1.html` | public intro: three conditions, the flow, links to both views |
 | Student dashboard | `../mockups/2026-11-24_student-dashboard_mockup-v1.html` | student's active session, QR, check-in status, own rows |
-| Teacher dashboard | `../mockups/2026-11-24_teacher-dashboard_mockup-v1.html` | session control, phase, live roster, export |
+| Teacher dashboard | `../mockups/2026-11-24_teacher-dashboard_mockup-v1.html` | session control, one-check-in flow, live attendance, export |
 
 Each file is standalone: one `.html`, inline CSS and JS, no build step. The `:root` block is
 identical in all three.
@@ -86,7 +86,11 @@ revision.
 
 - No Wi-Fi/AP/BSSID/ARP language, no `wifi_scanner`, no `REQUIRE_CLASSROOM_WIFI`, no
   `face_only`, no `/schedules/*` or `/wifi/*` (D-015 archived them).
+- No `partial`, `verified`, `spot` or two-stage start/end selfie wording; the current flow is
+  one QR check-in per student per session with `409` on a repeat (D-016).
 - No real student data: names are `Demo Student N`, NIM values are demo values, the six-character
   token `A7K2Q9` is illustrative, and the QR artwork is a CSS placeholder labelled as such.
 - No external images or embedded face photos. Google Fonts are optional and have local fallbacks.
 - No claim of room-level presence: the network condition is a client-IP subnet gate.
+- Current endpoint names are `GET /qr-sessions/active`, `POST /qr-sessions/validate` and
+  `POST /attendance/check-qr` only.

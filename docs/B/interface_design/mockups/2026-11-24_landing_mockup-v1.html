@@ -143,8 +143,8 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
     <h1>THREE SIGNALS.<br><span class="outline">ONE</span><br>ATTENDANCE<span style="color:#A88600">.</span></h1>
     <div class="hero-bottom">
       <p class="hero-desc">
-        A class session, a rotating QR code, and a face check. The backend grants attendance
-        only when all three agree — and records which ones actually held.
+        A class session, a rotating QR code, and one selfie. The backend grants attendance
+        only when all three agree — and records the check-in.
       </p>
       <div class="hero-actions">
         <a href="#dashboards" class="hero-button">EXPLORE THE VIEWS <span>↗</span></a>
@@ -172,10 +172,10 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
         <div class="project-image signal-panel">
           <div class="signal-row"><span class="key">School network</span><span class="tag tag-pass">In subnet</span></div>
           <div class="signal-row"><span class="key">QR token</span><span class="value">A7K2Q9 · 4s left</span></div>
-          <div class="signal-row"><span class="key">Session phase</span><span class="tag tag-pass">Start</span></div>
+          <div class="signal-row"><span class="key">Active session</span><span class="tag tag-pass">Demo Class</span></div>
           <div class="signal-row"><span class="key">Face + liveness</span><span class="value">Matched ✓</span></div>
-          <div class="signal-row"><span class="key">Result</span><span class="tag tag-pass">Partial</span></div>
-          <p class="panel-caption">GET /qr-sessions/active → POST /attendance/check-qr</p>
+          <div class="signal-row"><span class="key">Result</span><span class="tag tag-pass">Check-in accepted</span></div>
+          <p class="panel-caption">GET /qr-sessions/active → POST /qr-sessions/validate → POST /attendance/check-qr</p>
         </div>
         <div class="project-info"><div><h3>The decision</h3><p>Three conditions / all required</p></div><span class="project-number">01 ↗</span></div>
       </article>
@@ -199,13 +199,13 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
     <div>
       <p class="about-copy">
         A selfie alone is not enough. The device must be on the school network, the scanned
-        token must belong to the current phase, and the face must match the logged-in student.
-        <span>A phase change issues a new token, so an old QR stops working immediately.</span>
+        token must belong to the current active session, and the face must match the logged-in student.
+        <span>Ending a session invalidates the token; a repeat check-in returns 409.</span>
       </p>
       <div class="flow-strip"><span>01 · Network</span><span>02 · QR token</span><span>03 · Face + liveness</span><span>04 · Identity bound</span></div>
       <p class="fine-print">
         The token rotates every 5 s and the previous one stays valid for 10 s. The roster
-        collapses check-ins into verified, partial, pending or absent. This is a subnet gate,
+        shows present or pending for each enrolled student. This is a subnet gate,
         not room-level proof; the demo runs on a hotspot the team controls.
       </p>
     </div>
@@ -221,13 +221,13 @@ footer { padding: 25px 0; border-top: 1px solid var(--line); display: flex; just
     <a class="route reveal" href="2026-11-24_teacher-dashboard_mockup-v1.html">
       <span class="path">TEACHER · /dashboard</span>
       <h3>Teacher dashboard</h3>
-      <p>Start a class, project the rotating QR, move through phases, watch the roster fill in and export the sheet.</p>
+      <p>Start a class, project the rotating QR, watch check-ins arrive and export the sheet.</p>
       <span class="arrow">OPEN MOCKUP ↗</span>
     </a>
     <a class="route reveal" href="2026-11-24_student-dashboard_mockup-v1.html">
       <span class="path">STUDENT · COMPANION VIEW</span>
       <h3>Student dashboard</h3>
-      <p>See the active session, scan and check in, then follow the row from partial to verified.</p>
+      <p>See the active session, scan and check in once, then view your own record.</p>
       <span class="arrow">OPEN MOCKUP ↗</span>
     </a>
   </div>

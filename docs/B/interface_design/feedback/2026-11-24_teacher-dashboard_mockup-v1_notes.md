@@ -6,7 +6,7 @@
 > `2026-11-24_landing_mockup-v1.html`; the student's view is
 > `2026-11-24_student-dashboard_mockup-v1.html`.
 > Palette and text hierarchy: `2026-11-24_design-system_notes.md` (identical in all three).
-> Current backend facts: `docs/B/current_system_qr.md` · decision `docs/B/DECISIONS.md` D-015.
+> Current backend facts: `docs/B/current_system_qr.md` · decisions `docs/B/DECISIONS.md` D-015–D-017.
 
 ## Revision 2 (2026-11-25) — mobile layout and persistent navigation markers
 
@@ -33,24 +33,24 @@
 1. **Navy sidebar** — Overview / Session / Attendance / Classes / Students, with a persistent
    `●` on the current page, `✓` on visited pages, and a legend in the sidebar footer.
 2. **Top bar** — breadcrumb reflecting the active page, lime `Live` badge, demo teacher identity.
-3. **Overview** — four stats (in class, verified, partial, absent), the gate-behaviour card and
+3. **Overview** — four stats (in class, present, pending, absent), the gate-behaviour card and
    short links into Session / Attendance / Classes.
-4. **Session** — class, room, current token, rotation settings, state, the
-   `start → spot → end → closed` phase strip, and the two teacher actions.
-5. **Attendance** — one row per student with check type, start/end times and status chip;
-   CSV export and the manual-entry rule underneath. On a phone each row is a labelled card.
+4. **Session** — class, room, current token, rotation settings, the one-check-in QR flow strip,
+   and the two teacher actions (`VIEW QR`, `END SESSION`).
+5. **Attendance** — one row per student with check-in time, token and present/pending/absent
+   chip; CSV export and the manual-entry rule underneath. On a phone each row is a labelled card.
 6. **Classes** — class list with room, student count and session state.
 7. **Students** — enrolled students with NIM and embedding count.
 
-## Copy accuracy checked against `011840a`
+## Copy accuracy checked against `5086140`
 
 - The `Live` badge, sidebar and stat treatment follow the v2 rollout already applied to the
   live dashboard; no new visual token was added.
-- Phase transitions are `start → {spot, end, closed}`, `spot → {start, end, closed}`,
-  `end → closed`; an invalid transition is 409. `end` auto-closes after
-  `FINAL_CHECK_GRACE_MINUTES` (5).
-- `START FINAL ATTENDANCE` maps to `POST /qr-sessions/phase {"phase":"end"}`; the new token
-  invalidates the start-phase QR.
+- The teacher starts one active session (`POST /qr-sessions/start`) and ends it with
+  `POST /qr-sessions/end`; ending the session invalidates the token.
+- The endpoints named in the mockup are `GET /qr-sessions/active`,
+  `GET /qr-sessions/active/qr.png`, `POST /qr-sessions/validate` and
+  `POST /attendance/check-qr`.
 - Manual attendance maps to `POST /attendance/manual` and is allowed **only after close**, with
   `manual_by`, `manual_at` and `manual_reason` audited.
 - Attendance endpoint: `GET /attendance/roster?qr_session_id=`; export:
@@ -58,6 +58,8 @@
 - Classes: `GET /classes/`; students: `GET /students/?nim=`; enrollment: `POST /faces/enroll`.
 - No old status or route appears: no `face_only`, `/wifi/*`, `/schedules/*`, `ap_bssid` or
   `REQUIRE_CLASSROOM_WIFI`.
+- No `partial`, `verified` or `spot` wording: one check-in per student per session, `409` on a
+  repeat (D-016).
 
 ## What C needs to decide
 

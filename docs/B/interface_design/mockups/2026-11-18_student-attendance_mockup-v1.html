@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<!-- HISTORICAL — SUPERSEDED (2026-11-24). This mockup shows the archived
-     Wi-Fi/AP + two-stage design (wifi-backup-prepull, a9ca24d). The current
-     dashboard is rotating-QR + SCHOOL_SUBNET + liveness; see
-     docs/B/current_system_qr.md and DECISIONS.md D-015. -->
+<!-- HISTORICAL — SUPERSEDED (2026-11-24, re-labelled 2026-11-29). This mockup shows the
+     archived Wi-Fi/AP + schedule design (wifi-backup-prepull, a9ca24d). The current system is
+     rotating QR with SCHOOL_SUBNET and one check-in per session; see
+     docs/B/current_system_qr.md and DECISIONS.md D-015–D-017. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ATTEND — Student Attendance System</title>
+<title>ATTEND — ARCHIVED Wi-Fi Mockup</title>
 
 <!-- Fonts are optional: the fallbacks below keep the layout intact offline. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -623,12 +623,12 @@ footer {
 
 <div class="marquee">
   <div class="marquee-track">
-    <span>CORRECT AP <b>✳</b></span>
-    <span>VALID CLASS WINDOW <b>✳</b></span>
-    <span>START + END SELFIE <b>✳</b></span>
-    <span>CORRECT AP <b>✳</b></span>
-    <span>VALID CLASS WINDOW <b>✳</b></span>
-    <span>START + END SELFIE <b>✳</b></span>
+    <span>ARCHIVED DESIGN <b>✳</b></span>
+    <span>NOT IN CURRENT v2 <b>✳</b></span>
+    <span>ONE QR + ONE SELFIE <b>✳</b></span>
+    <span>ARCHIVED DESIGN <b>✳</b></span>
+    <span>NOT IN CURRENT v2 <b>✳</b></span>
+    <span>ONE QR + ONE SELFIE <b>✳</b></span>
   </div>
 </div>
 
@@ -649,26 +649,26 @@ footer {
       <article class="project reveal">
         <div class="project-image signal-panel">
           <div class="signal-row">
-            <span class="key">Classroom AP</span>
-            <span class="tag tag-pass">Matched</span>
+            <span class="key">Archived concept</span>
+            <span class="tag tag-idle">Not in v2</span>
           </div>
           <div class="signal-row">
-            <span class="key">Class window</span>
-            <span class="tag tag-pass">Inside</span>
+            <span class="key">Legacy schedule</span>
+            <span class="tag tag-idle">Removed</span>
           </div>
           <div class="signal-row">
-            <span class="key">Start selfie</span>
-            <span class="value">Enrolled face ✓</span>
+            <span class="key">Legacy flow</span>
+            <span class="value">Not implemented</span>
           </div>
           <div class="signal-row">
-            <span class="key">End selfie</span>
-            <span class="value">Enrolled face ✓</span>
+            <span class="key">Current flow</span>
+            <span class="value">ONE QR + ONE SELFIE</span>
           </div>
           <div class="signal-row">
-            <span class="key">Result</span>
-            <span class="tag tag-pass">Verified</span>
+            <span class="key">Current API</span>
+            <span class="tag tag-pass">POST /attendance/check-qr</span>
           </div>
-          <p class="panel-caption">Decision shown by GET /attendance/preflight + /attendance/check</p>
+          <p class="panel-caption">GET /qr-sessions/active → POST /qr-sessions/validate → POST /attendance/check-qr</p>
         </div>
         <div class="project-info">
           <div>
@@ -683,30 +683,30 @@ footer {
         <div class="project-image signal-panel">
           <div class="mini-row">
             <span class="who">Demo Student 2</span>
-            <span class="stage">start</span>
-            <span class="state ok">verified</span>
-          </div>
-          <div class="mini-row">
-            <span class="who">Demo Student 2</span>
-            <span class="stage">end</span>
-            <span class="state ok">verified</span>
+            <span class="stage">QR check-in</span>
+            <span class="state ok">present</span>
           </div>
           <div class="mini-row">
             <span class="who">Demo Student 3</span>
-            <span class="stage">start</span>
-            <span class="state warn">partial</span>
+            <span class="stage">QR check-in</span>
+            <span class="state ok">present</span>
           </div>
           <div class="mini-row">
             <span class="who">Demo Student 4</span>
-            <span class="stage">end</span>
-            <span class="state warn">face only</span>
+            <span class="stage">no check-in</span>
+            <span class="state warn">pending</span>
           </div>
-          <p class="panel-caption">Status flow: start → partial · end → verified / face_only</p>
+          <div class="mini-row">
+            <span class="who">Demo Student 5</span>
+            <span class="stage">not in roster</span>
+            <span class="state warn">absent</span>
+          </div>
+          <p class="panel-caption">CURRENT VALUES: PRESENT / PENDING / ABSENT · ONE CHECK-IN PER SESSION</p>
         </div>
         <div class="project-info">
           <div>
             <h3>Today's rows</h3>
-            <p>Two-stage check-in / synthetic names</p>
+            <p>Current QR flow / synthetic names</p>
           </div>
           <span class="project-number">02 ↗</span>
         </div>
@@ -723,23 +723,22 @@ footer {
 
     <div>
       <p class="about-copy">
-        A selfie alone is not enough. The device must be on the classroom network,
-        the scan must sit inside the class window, and both faces must match.
-        <span>In strict mode, an off-network device gets a 403 and leaves no row.</span>
+        A selfie alone is not enough. The device must be inside `SCHOOL_SUBNET`, the scanned
+        token must belong to the current session, and the face must match the logged-in student.
+        <span>A repeat check-in gets 409 and leaves no extra row.</span>
       </p>
 
       <div class="flow-strip">
-        <span>01 · AP check</span>
-        <span>02 · Time window</span>
-        <span>03 · Start face</span>
-        <span>04 · End face</span>
+        <span>01 · School subnet</span>
+        <span>02 · QR token</span>
+        <span>03 · One selfie</span>
+        <span>04 · 409 on repeat</span>
       </div>
 
       <p class="fine-print">
-        Wi-Fi evidence is AP-coverage level (L2), not proof that a person sat in the room.
-        The copy here deliberately avoids saying otherwise. The app checks
-        /schedules/active and /attendance/preflight before the camera opens, so a blocked
-        check-in never reaches the selfie step.
+        The current network condition is a client-IP subnet gate, not room-level proof.
+        The app validates the token at POST /qr-sessions/validate before
+        POST /attendance/check-qr, so a blocked check-in never reaches the selfie step.
       </p>
     </div>
   </div>

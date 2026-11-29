@@ -1,10 +1,13 @@
 # DECISIONS — Member B (backend / deployment)
 
-> **Reading guide (2026-11-24):** decisions D-001–D-014 below were made for the
-> archived Wi-Fi/ARP design (`wifi-backup-prepull`, `a9ca24d`). They remain valid
-> as dated evidence of that work. **D-015** is the current direction: the tree at
-> `011840a` follows `origin/main`'s rotating-QR design. Current deployment and
-> fallback facts live in `current_system_qr.md`.
+> **Reading guide (updated 2026-11-29):** decisions **D-001–D-011** below were made for the
+> **archived Wi-Fi/ARP design** (`wifi-backup-prepull`, `a9ca24d`). They are **not
+> implemented in v2** — ARP/MAC scanning, BSSID pinning, subnet sweeps, schedule windows,
+> per-student MACs and two-stage start/end selfies were removed (`AGENTS.md`,
+> "Removed in v2"). Do not use them as deployment instructions. D-012–D-014 are older
+> implementation lessons that still apply. **D-015 onward is the current QR direction**:
+> `task-b` is merged with `origin/main = 5086140`; current deployment and fallback facts
+> live in `current_system_qr.md`.
 
 > Setiap keputusan teknis yang tidak sepele **wajib** ditulis di sini. File ini bagian
 > dari penilaian M2: bukti bahwa kamu mengukur dulu, baru memutuskan.
@@ -30,6 +33,11 @@
 ```
 
 ---
+
+## Archived decisions — Wi-Fi/ARP design, removed in v2 (D-001–D-011)
+
+> Historical evidence only. These entries describe code that no longer exists. See D-015
+> for the switch and `current_system_qr.md` for the running system.
 
 ## Entri M1
 
@@ -303,6 +311,8 @@
 - **Evidence files:** `backend/services/wifi_scanner.py` (`parse_ipconfig_prefix`,
   `_prefix_from_netmask`), `backend/tests/test_wifi_subnet.py` (locale cases).
 
+## Implementation lessons that still apply to v2 (D-012–D-014)
+
 ### D-012 — Reference interpreter is Python 3.12, and the YOLO checkpoint needs `dill`
 - **Date:** 2026-11-13 · **Stage:** M2 / G1 (clean install on the Windows laptop) + M3 hygiene
 - **Problem:** which Python version and dependency set lets a **fresh** machine actually
@@ -427,3 +437,75 @@
 - **Evidence files:** `git` refs `011840a` / `a9ca24d` / `wifi-backup-prepull`;
   `backend/requirements.txt` (qrcode vs scapy); `backend/routers/*`, `backend/services/*`;
   `.venv/pytest_after_pull.log`; `docs/B/evidence/2026-11-13-windows/` (historical Wi-Fi run).
+
+---
+
+## Current QR-system decisions (D-016 onward)
+
+### D-016 — Document one QR check-in with one selfie, not a start/end pair
+
+- **Date:** 2026-11-29 · **Stage:** M3 review fix (PR #18)
+- **Problem:** B's demo, fallback, hardening and interface notes still described a
+  start/end pair of selfies and two-stage statuses, while `AGENTS.md` defines the current
+  flow as scan → one selfie → `POST /attendance/check-qr`, with one check-in per student
+  per session. What should the docs describe?
+- **Options:** (1) keep the phase-based wording and argue the code still has `check_type`
+  values — cheap, but it contradicts the reviewer and the source of truth; (2) rewrite all
+  B docs for a single QR check-in, one selfie and a `409` on repetition, noting the internal
+  phase label only where it exists in the schema; (3) describe both modes side by side —
+  doubles the mental model and invites a wrong demo script.
+- **Evidence:** reviewer notes on PR #18 (2026-11-29); `AGENTS.md` "Key Facts" and "Demo
+  Flow"; `backend/routers/attendance.py` (`/attendance/check-qr`, duplicate guard),
+  `backend/models/database.py` (six tables). `python -m pytest backend/tests -q` →
+  **42 passed** after the merge.
+- **Decision:** option 2. All reviewer-listed documents and the standalone mockups now use
+  `SCHOOL_SUBNET`, `/qr-sessions/active`, `/qr-sessions/validate`, `/attendance/check-qr`,
+  one selfie and one check-in per student per session (`409`).
+- **Consequences:** no document should name `face_only`, `ap_bssid`, `/wifi/*`,
+  `/schedules/*` or `REQUIRE_CLASSROOM_WIFI` as current behaviour. The historical 2026-11-13
+  measurements stay on disk, clearly dated, as validation-method evidence only.
+- **Revisit by:** only if A reintroduces a multi-phase attendance rule; then update
+  `AGENTS.md` first and this decision second.
+
+### D-017 — Keep the current schema only; refuse legacy databases at startup
+
+- **Date:** 2026-11-29 · **Stage:** M3 review fix (merged from A's `main`)
+- **Problem:** A's `8aff71d` changed `init_db()` to refuse schedule-based databases. B's
+  report outline still claimed the old tables were silently rebuilt and dropped. Which
+  behaviour is documented?
+- **Options:** (1) keep describing the old rebuild — contradicts the code and risks data
+  loss if an operator believes it; (2) document the startup guard and the fresh-database
+  recovery path; (3) document neither — leaves the report unable to answer an examiner.
+- **Evidence:** `backend/models/database.py` (`LEGACY_TABLES`, `_legacy_markers()`,
+  `_legacy_error()`); `backend/tests/test_schema.py` contract test; `AGENTS.md` "Database
+  Schema"; **42 passed** after merging `5086140`.
+- **Decision:** option 2. The six tables are `students`, `faces`, `classes`,
+  `class_students`, `qr_sessions`, `attendance`. Only additive migrations run. A legacy
+  file is archived in `backups/`, replaced by a fresh file, then reseeded with
+  `seed_demo.py --reset` and re-enrolled.
+- **Consequences:** `schedules`, `schedule_students` and `ap_logs` appear only in the
+  labelled historical appendix, never as current tables. Reviewers can verify the schema
+  with the tracked contract test.
+- **Revisit by:** if a future pilot needs legacy data migration, design an explicit
+  export/import tool with A before changing this policy.
+
+### D-018 — Fetch `main` through the GitHub API when `github.com` HTTPS is blocked
+
+- **Date:** 2026-11-29 · **Stage:** M3 review fix (PR #18)
+- **Problem:** the reviewer required `git pull` before editing, but `git pull` failed with
+  `Recv failure: Connection was reset` and then a port-443 timeout, while
+  `api.github.com` returned HTTP 200. How can the branch still be based on current `main`?
+- **Options:** (1) edit without pulling — risks exactly the schema conflict the reviewer
+  warned about; (2) keep retrying the same HTTPS endpoint — already failed four times with
+  different flags and IPs; (3) read the missing commits, trees and blobs through the
+  GitHub REST API, write verified objects into `.git`, update `origin/main`, then merge.
+- **Evidence:** API `compare` showed 6 commits behind on `main` (`8aff71d…5086140`);
+  108 trees and 224 blobs were fetched and SHA-verified; `origin/main` became `5086140`;
+  `git merge --no-edit origin/main` produced `9775c49` with one conflict in
+  `docs/PLAN_TIMELINE.md`, resolved by keeping both dated entries. Tests: **42 passed**.
+- **Decision:** option 3, used only to satisfy the pull requirement; no source file was
+  edited before the merge completed.
+- **Consequences:** a later `git push` may still need the API if `github.com` stays
+  unreachable; that is an environment issue, not a code change. Helper scripts live in
+  the session temp folder, not in the repository.
+- **Revisit by:** the next successful `git fetch`/`git push` over normal HTTPS.

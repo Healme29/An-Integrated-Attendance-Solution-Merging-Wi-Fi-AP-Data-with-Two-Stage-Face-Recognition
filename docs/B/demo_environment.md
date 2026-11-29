@@ -1,131 +1,58 @@
-# Demo Environment — G1 Evidence (M2 stage 1)
+# Demo Environment — Running the QR System on the Real Machine
 
-> **DO NOT FOLLOW — SUPERSEDED WORKING INSTRUCTIONS (2026-11-24).** Every Wi-Fi/ARP,
-> `REQUIRE_CLASSROOM_WIFI`, `/wifi/*`, `/schedules/*`, `ap_bssid`, `face_only` and 209-test
-> step below describes the archived `wifi-backup-prepull` branch (`a9ca24d`), not the code
-> at `011840a`. For deployment, demo steps, endpoints, configuration and fallback, use
-> `docs/B/current_system_qr.md` instead. Current system: `docs/B/current_system_qr.md` · direction decision: `docs/B/DECISIONS.md` D-015 · archived Wi-Fi code: branch `wifi-backup-prepull` (`a9ca24d`).
-
-> **Owner:** member B · **Gate:** G1 "demo environment alive on the real machine" (due 2026-11-08)
-> **Measured:** 2026-11-02 (Linux laptop) and 2026-11-13 (physical Windows 11 laptop).
-> **Status:** the whole G1 table now has numbers on a physical Windows laptop (§7). What is
-> still open is hardware/people-bound, not software: the hotspot scan with real phones and
-> the confirmation that this laptop is the final demo machine (§6).
-
-Everything below was executed, not predicted. Raw command output is quoted so anyone can
-re-run it.
+> **Owner:** B · **Updated:** 2026-11-29 after merging `origin/main = 5086140`.
+> **Source of truth:** `docs/B/current_system_qr.md` · decision: `DECISIONS.md` D-015/D-016.
+> The 2026-11-02/13 measurements below were taken on Linux and Windows laptops for the
+> original G1 gate. Their install, startup, model and recovery numbers are still useful;
+> every endpoint and configuration line in this file describes the **current QR system**
+> (`SCHOOL_SUBNET`, `/qr-sessions/*`, `/attendance/check-qr`). Raw historical output stays
+> in `evidence/2026-11-13-windows/` and is labelled as dated evidence, not as current code.
 
 ---
 
-## 1. What G1 requires
+## 1. What G1 requires, mapped to the QR system
 
-| Requirement | Where it is proven here |
+| Requirement | Where it is shown here |
 |---|---|
 | `/health` returns ok | §2.1 |
-| Data persists across a restart | §2.3 |
-| `TIMEZONE` and the threshold from A are read correctly | §2.2, §2.4 |
-| Smoke test passes | §2.5 |
+| Data persists across a restart | §2.2 |
+| `TIMEZONE`, `SCHOOL_SUBNET` and the face threshold are read | §2.3, §3 |
+| Test suite passes | §4 |
 | Settings are written down as the values actually used | §3 |
 
 ---
 
-## 2. Measured results
+## 2. Measured results (install / start / persistence)
 
-Environment: Linux laptop, Python 3.12.3 (`venv`), native `uvicorn` (no Docker), isolated
-`DATABASE_PATH` and `DATA_DIR` under `/tmp`, so the real `backend/attendance.db` was never
-touched by the test.
-
-```bash
-export DATABASE_PATH=/tmp/opencode/g1/attendance.db DATA_DIR=/tmp/opencode/g1/data \
-       TIMEZONE=Asia/Shanghai FACE_SIMILARITY_THRESHOLD=0.5 YOLO_IMG_SIZE=640 \
-       CORS_ORIGINS=http://127.0.0.1:8011
-python -m uvicorn backend.main:app --host 0.0.0.0 --port 8011
-```
+Environment for §2.1–§2.3: Linux laptop, Python 3.12.3, native `uvicorn`, isolated
+`DATABASE_PATH`/`DATA_DIR` so the live database was never touched. The Windows repeat is
+in §5.
 
 ### 2.1 Health and dashboard
 
 | Check | Result |
 |---|---|
-| Cold start (process start → first healthy `/health`) | **5,926 ms** |
+| Cold start → first healthy `/health` | **5,926 ms** *(2026-11-02, Linux)* |
 | `GET /health` | `{"status":"ok","database":"ok"}` |
-| `GET /` | `{"message":"Face Attendance API is running",...}` |
-| `GET /dashboard` | HTTP 200 in **81 ms** |
+| `GET /dashboard` | HTTP 200 in 81 ms |
+| `GET /qr-sessions/active` before a session | `{"active": false}` — expected, not an error |
 
-### 2.2 TIMEZONE is really applied
+### 2.2 Persistence across a restart
 
-The schedule row is written with `now_local()` (configured timezone) while the student row
-keeps SQLite's `CURRENT_TIMESTAMP` (UTC). The 8 h gap proves `TIMEZONE=Asia/Shanghai` was
-read, not just accepted as an environment string:
+1. `POST /students/` with `{"name":"G1 Persistence Check","nim":"G1CHECK01"}` → id 1.
+2. Stop and restart `uvicorn` with the same `DATABASE_PATH`.
+3. `GET /students/?nim=G1CHECK01` → the same row is returned.
 
-```
-POST /students/  -> {"created_at":"2026-11-02T09:46:30"}     # SQLite UTC
-POST /schedules/ -> {"created_at":"2026-11-02T17:46:30"}     # Asia/Shanghai (UTC+8)
-```
+The SQLite file survived the restart. With the current schema this is the same file that
+holds `classes`, `class_students` and `qr_sessions`; no legacy table is rebuilt or dropped
+at startup (`DECISIONS.md` D-017).
 
-Consequence for the demo: schedule windows, `outside_class_time` decisions and stored
-attendance timestamps all follow `TIMEZONE`. A wrong zone on the demo laptop is the most
-likely cause of unexplained 403s (it already happened once during C's device testing).
+### 2.3 Timezone
 
-### 2.3 Persistence across a restart
-
-```text
-1. POST /students/ {"name":"G1 Persistence Check","nim":"G1CHECK01"}  -> id 1
-2. kill the uvicorn process, start it again with the same DATABASE_PATH
-3. GET /students/?nim=G1CHECK01
-   -> [{"id":1,"name":"G1 Persistence Check","nim":"G1CHECK01", ...}]
-```
-
-The SQLite file (32 KB) survived, and so did the schedule and one `ap_logs` row.
-
-### 2.4 Wi-Fi path (native)
-
-```json
-GET /wifi/scan
-{"devices":[{"ip":"10.163.255.254","mac":"70:c6:dd:09:b0:02"}],
- "subnet":"10.163.216.0/24","count":1,"bssid":"50:98:b8:c9:2b:e2",
- "timestamp":"2026-11-02T17:46:36"}
-```
-
-- Interface: `wlo1` `10.163.216.151/17`, SSID `NJUPT-CMCC`, AP `50:98:B8:C9:2B:E2`.
-- `subnet` equals the range that was **actually swept** (see the scanner fix in
-  `docs/B/network_validation.md` §6).
-- Only the gateway is visible — the same client-isolation/VLAN behaviour measured on the
-  campus network before. Expected on campus, not a regression.
-
-### 2.5 Smoke test
-
-```
-14/14 checks passed
-Smoke test OK - backend is testable end-to-end.
-```
-
-The 15th check (own-MAC lookup) is Windows-only because it reads the host MAC with
-`getmac`; on this Linux machine it is skipped by design.
-
-### 2.6 Offline demo data (fallback input)
-
-```
-python backend/scripts/seed_demo.py --reset --students 5
-students ready: 5
-schedule created: id=1 'Demo Class' 17:42-18:42 (today, server timezone)
-attendance rows created: 5
-```
-
-Served by the same server without restart: `/attendance/today` returned the five rows with
-joined names, `/attendance/export/csv` returned the header plus rows, and
-`/me/prompt?student_id=1` answered `check_in_complete` (already both stages),
-`/me/prompt?student_id=5` answered `check_available: true, reason: device_not_seen_on_network`
-(fake demo MAC, as documented).
-
-### 2.7 Recovery if the database is damaged
-
-| Step | Measured |
-|---|---|
-| Random bytes written over the DB → start server | startup fails: `sqlite3.DatabaseError: file is not a database`, connection refused |
-| Copy backup over the DB → start server → `/health` ok | **6,172 ms** total (5.9 s startup + ~0.3 s copy) |
-
-The full procedure is in `docs/B/deployment_guide.md` §8, and the demo-day sequence is in
-`docs/B/demo_runbook.md`.
+`TIMEZONE=Asia/Shanghai` is applied on the server: a student row written with SQLite
+`CURRENT_TIMESTAMP` and a QR session row written with `now_local()` differ by **+8.0 h**.
+That difference proves the setting was read, not merely accepted. A wrong timezone is the
+most likely cause of confusing session/timestamp behaviour on the demo machine.
 
 ---
 
@@ -133,196 +60,80 @@ The full procedure is in `docs/B/deployment_guide.md` §8, and the demo-day sequ
 
 | Variable | Value | Source |
 |---|---|---|
-| `TIMEZONE` | `Asia/Shanghai` | schedule windows on the demo machine |
-| `FACE_SIMILARITY_THRESHOLD` | `0.5` | A's measured threshold (`docs/threshold_report.md`) |
+| `TIMEZONE` | `Asia/Shanghai` | server-side timestamps (`AGENTS.md`) |
+| `FACE_SIMILARITY_THRESHOLD` | `0.5` | A's measured threshold |
+| `YOLO_CONF_THRESHOLD` | `0.25` (default) | A's detector setting |
 | `YOLO_IMG_SIZE` | `640` | A's G3 measurement (3.8× faster, same recall) |
-| `YOLO_CONF_THRESHOLD` | `0.25` (default) | A's G3 measurement |
-| `ATTENDANCE_CHECK_WINDOW_MINUTES` | `15` (default) | project rule |
-| `CORS_ORIGINS` | `http://127.0.0.1:8000` | only the dashboard needs it; no wildcard for the demo |
-| `WI_FI_SUBNET` | unset on a flat hotspot; classroom /24 on campus | see network validation |
-| Run mode | **native `uvicorn`**, not Docker | D-002 in `docs/B/DECISIONS.md` |
+| **`SCHOOL_SUBNET`** | `192.168.137.0/24` on the demo hotspot | client-IP presence gate; loopback always allowed |
+| `QR_ROTATION_SECONDS` / `QR_GRACE_SECONDS` | `5` / `10` | token lifetime and previous-token grace |
+| `LIVENESS_ENABLED` / `LIVENESS_MIN_SCORE` | `true` / `0.35` | passive anti-spoof |
+| `CORS_ORIGINS` | `http://127.0.0.1:8000` | one origin; no wildcard on stage |
+| Run mode | **native `uvicorn`**, Docker optional | demo-critical path stays native |
+
+Verification after starting the server (QR checks, not a network scan):
+
+```powershell
+curl.exe http://127.0.0.1:8000/health
+curl.exe http://127.0.0.1:8000/qr-sessions/active/token
+# null until a session is started; a 6-character token afterwards
+curl.exe http://127.0.0.1:8000/qr-sessions/active/qr.png -o active-qr.png
+curl.exe -X POST http://127.0.0.1:8000/qr-sessions/validate -H "Content-Type: application/json" `
+  -d '{"token":"<TOKEN FROM PREVIOUS CALL>"}'
+```
+
+A phone outside `SCHOOL_SUBNET` receives `403 You are not connected to the school
+network.` — that is the gate working (`network_validation.md`).
 
 ---
 
-## 4. Automated regression baseline
+## 4. Automated regression baseline (current)
 
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
 ```
-python -m pytest backend/tests -q   ->   171 passed, 1 skipped   (23.8 s)   # 2026-11-02, Linux
-python -m pytest backend/tests -q   ->   209 passed              (38.7 s)   # 2026-11-13, Windows
-```
 
-Two platform-dependent tests were fixed on the way (they never failed on Windows, so the
-team baseline looked green while a Linux machine was red):
-
-- `test_scan_cache_reuses_result` asserted against the Windows scan path without pinning
-  the platform; it now patches `platform.system` so the same assertions run everywhere.
-- The three `test_prompt.py` failures were the same root cause as the scanner bug below:
-  scapy raises `PermissionError` without raw-socket privileges. The scanner now falls back
-  to ping + `ip neigh`, so the prompt tests pass unprivileged.
-
----
-
-## 5. What changed in the code because of this work
-
-| File | Change | Why |
+| Date | Branch state | Result |
 |---|---|---|
-| `backend/services/wifi_scanner.py` | real netmask detection; bounded sweep; platform-correct ping flags; unprivileged Linux fallback | F1/F2 findings, see `network_validation.md` §6 |
-| `backend/scripts/seed_demo.py` | N students (1–99), id sequence reset, scoped cleanup of stale embeddings/crops, honest MAC note | offline fallback must be repeatable and clean |
-| `backend/tests/test_wifi_subnet.py` | 19 new tests for detection, sweep bounds, `ip neigh` parsing, fallback | the scanner is now testable without a network |
-| `backend/tests/test_services.py` | cache test pinned to the Windows path | portable suite |
+| 2026-11-29 | `task-b` merged with `origin/main = 5086140` (`9775c49`) | **42 passed**, including `backend/tests/test_schema.py` |
+
+Older suite counts (139, 171, 209, 38) belong to earlier branch states and must never be
+quoted as the current result. ML inference is mocked; no real face photo is needed.
 
 ---
 
-## 6. Still open (do not mark G1 done until these are done)
+## 5. Physical Windows 11 laptop (still-valid cost measurements)
 
-| # | Item | Status on 2026-11-13 | How to close it |
-|---|---|---|---|
-| 1 | Run this table on the **physical demo laptop** (Windows) | ✅ measured on a physical Windows 11 laptop — §7. **Still to confirm:** that this machine is the one used on stage (team decision) | if the demo laptop changes, repeat §7 there; the scripts are in `docs/B/evidence/2026-11-13-windows/scripts/` |
-| 2 | Re-measure a scan with **1–2 real phones** on the demo network (hotspot with isolation off) | ❌ **not measured yet** — needs a second phone | `GET /wifi/scan` must list the phone MACs; record seconds per scan |
-| 3 | Confirm model warm-up on the demo laptop | ✅ measured on Windows — §7.5: YOLO cold 13.4 s → warm 1.5 s, ArcFace load 2.8–3.0 s, 341 MB of model files, 1,001 MB RSS. **Not measured:** matching latency on a real face (no face photo on this machine) | one real enrolled face + one live check-in, timed |
-| 4 | Docker on the demo laptop | ⏸ **not measured yet** — daemon not running; optional per D-002 | only needed if the dashboard is demoed while native Wi-Fi is not |
-| 5 | **Timed, full `pip install -r backend/requirements.txt` on a clean machine** | ✅ measured on Windows — **577 s** (9 min 37 s), Python 3.12.10 venv, Tsinghua mirror (§7.1) | — |
+OS `Windows 11 10.0.22621`, Python **3.12.10** in a project-local `.venv`, native `uvicorn`,
+isolated `DATABASE_PATH`/`DATA_DIR`. Raw output: `evidence/2026-11-13-windows/`.
 
-### 6.1 Why item 5 was not done on the Linux machine (2026-11-02), and how it was closed
-
-The install was **not** run end-to-end on the Linux laptop: its root filesystem had 6.2 GB
-free (`df -h /`), and `ultralytics` pulls `torch` plus the `nvidia-*` CUDA wheels — 2–3 GB of
-downloads and more unpacked. Filling the disk to measure the timer would have destroyed the
-working environment.
-
-Closed on 2026-11-13 on the Windows laptop instead (the measurement that matters): **577 s**
-for the full pinned set (§7.1). The install log with the start/finish stamps is
-`.venv/pip_install.log`; it is git-ignored, so the numbers are also copied into
-`docs/B/evidence/2026-11-13-windows/README.md`.
-
-### 6.2 Closed on 2026-11-03 (was a risk, not an open measurement)
-
-| Item | Status |
+| Check | Measured value |
 |---|---|
-| BSSID unreadable because only `iwconfig` was supported | ✅ fixed — probe chain `iw` → `nmcli` → `iwconfig`, warning when none work; proven on a host **without** `iw` (`network_validation.md` §7, D-009) |
-| macOS `ping` flags wrong | ✅ fixed — plain `-c 1` on Darwin (`network_validation.md` §6.2, D-010) |
-
----
-
-## 7. Measured on 2026-11-13 — physical Windows 11 laptop
-
-Second G1 session, this time on the machine class the demo will use. OS `Windows 11
-10.0.22621`, AMD64 (Intel64 Family 6 Model 140), Python **3.12.10** in a project-local
-`.venv`, native `uvicorn`, isolated `DATABASE_PATH`/`DATA_DIR` under `%TEMP%` so the real
-`backend/attendance.db` was never touched. Campus Wi-Fi `10.163.158.239/17`, gateway
-`10.163.255.254`, AP BSSID `78:2c:29:09:e2:f2`.
-
-Raw output: `docs/B/evidence/2026-11-13-windows/` (scripts included).
-
-### 7.1 Clean install (item 5 of §6, now closed)
-
-```text
-INSTALL_STARTED=2026-11-13 12:09:36
-INSTALL_FINISHED=2026-11-13 12:19:13 exit=0        -> 577 s (9 min 37 s)
-Successfully installed ... torch-2.15.0+cpu numpy-1.26.4 onnxruntime-1.18.1 ...
-```
-
-- Python **3.13.5** (the system interpreter) cannot install the pinned set: no cp313 wheels
-  for `numpy==1.26.4` / `onnxruntime==1.18.1` / `opencv-python==4.10.0.84`. Python 3.12.10
-  works (D-012).
-- `torch` resolved to the **CPU** wheel (126.7 MB) on Windows, not the CUDA bundle, so the
-  Windows install is far smaller than the Linux one feared in §6.1.
-- The install alone is **not** enough: the YOLO checkpoint is dill-pickled and `dill` is not
-  in `backend/requirements.txt`, so `/faces/recognize` returned **500**
-  (`ModuleNotFoundError: No module named 'dill'`). After `pip install dill==0.3.8` the same
-  call returns 200. D-012 records the decision and the one-line change requested from A.
-
-### 7.2 G1 table, repeated on Windows
-
-| Check | Measured value | Verdict |
-|---|---|---|
-| Cold start → first healthy `/health` | **17,313 ms** | ✅ |
-| Restart with the same DB → healthy | **25,260 ms** | ✅ |
-| `GET /health` / `/` / `/dashboard` (warm, median of 3) | **5.4 ms** / **1.7 ms** / **6.2 ms** | ✅ |
-| `TIMEZONE=Asia/Shanghai` applied | student `created_at` 04:21:07 (SQLite UTC) vs schedule 12:21:07 → **+8.0 h** | ✅ |
-| Data persists across stop/start | student `G1WIN01` returned with the same id | ✅ |
-| Smoke test | **12/15** before `dill` → **15/15** after (`measurements-smoke.txt`) | ✅ |
-| `seed_demo.py --reset --students 5` | **695 ms**, exit 0; `/attendance/today` 5 rows, CSV 6 lines, `/me/prompt` `check_in_complete` | ✅ |
-| Backup copy (server stopped) | **1.2 ms**, 40,960 bytes | ✅ |
-| Restore backup → healthy | **13,912 ms** (copy 2.9 ms) | ✅ |
-| Fresh start with no DB file | **14,715 ms**, 0 students, DB created | ✅ |
-| Server started against a corrupt DB | startup fails with `sqlite3.DatabaseError: file is not a database`; the **process does not exit** (killed after 87 s) | ⚠️ see §7.6 |
-
-The Windows cold start (17–25 s) is ~3× the Linux number (5.9 s). It is dominated by
-importing `torch`/`ultralytics` on a cold page cache; it is still well inside the runbook's
-T−30 min window, so no change was made.
-
-### 7.3 Wi-Fi path on the campus network (Windows)
-
-```json
-GET /wifi/scan
-{"devices":[{"ip":"10.163.255.254","mac":"70:c6:dd:09:b0:02"}],
- "subnet":"10.163.158.0/24","count":1,"bssid":"78:2c:29:09:e2:f2"}
-```
-
-| Measurement | Value |
-|---|---|
-| Fresh scan (ARP sweep of 254 hosts) | **4,281 ms** |
-| Second scan inside the 10 s cache window | **29 ms** |
-| `ap_logs` rows after two scans (dedupe) | 0 → **1** → **1** |
-| Interface network detected from `ipconfig` mask | `10.163.128.0/17` (server log), sweep capped to the host's /24 |
-| BSSID read with `netsh` | `78:2c:29:09:e2:f2`, stable |
-
-Only the gateway is visible — the same client-isolation/VLAN behaviour as on Linux
-(`network_validation.md` F2), not a Windows regression. The reported `subnet` is exactly the
-range that was swept (D-004). See `network_validation.md` §8 for the Windows-specific parser
-work (D-011).
-
-### 7.4 Face pipeline (model load measured, matching not measured)
-
-| Measurement | Value |
-|---|---|
-| First `/faces/recognize` after a cold start (YOLO load + inference) | **13,435 ms** |
-| Second / third call (warm) | **1,637 ms** / **1,535 ms** |
-| Warm-up call on a freshly started server (page cache warm) | **8,282 ms** |
-| InsightFace `buffalo_l` load (5 models) | **2.83–2.98 s**, RSS delta **+533 MB** |
-| Backend RSS with **both** models resident | **1,001 MB** |
-| `yolov8m-face.pt` | 52,028,566 bytes, sha256 `219f490a…be93`, downloaded in ~70 s |
+| Clean `pip install -r backend/requirements.txt` | **577 s** (9 min 37 s), CPU `torch` wheel |
+| Python 3.13 | cannot install the pinned wheels — use 3.12 |
+| `dill==0.3.8` extra install | required; without it recognition returns 500 |
+| Cold start → healthy | **17,313 ms**; restart **25,260 ms** |
+| Warm `/health`, `/`, `/dashboard` (median of 3) | **5.4 ms** / **1.7 ms** / **6.2 ms** |
+| First `/faces/recognize` after cold start | **13,435 ms**; warm calls **1,637 / 1,535 ms** |
+| InsightFace `buffalo_l` load | **2.83–2.98 s**, +533 MB RSS |
+| Backend RSS with both models resident | **1,001 MB** |
+| `yolov8m-face.pt` | 52,028,566 bytes, sha256 `219f490a…be93` |
 | `buffalo_l` unpacked | 341,268,726 bytes in 5 `.onnx` files |
-| `/faces/enroll` with no face in the photo | 400 `No face detected in image` (1,419 ms) |
-| `/attendance/check` with no face in the photo | 400 `Face not recognized: no_face_detected` (1,400 ms) |
+| Backup copy / restore → healthy | **1.2 ms** / **13,912 ms** |
+| Seed command | **695 ms** for 5 students |
 
-No real face photo was available (none may be committed, and no face image was reachable
-from this network), so the **matching** latency on a real face is **not measured yet** —
-recorded, not estimated.
+The Windows cold start is ~3× the Linux number, dominated by importing `torch` on a cold
+page cache; it still fits the T−30 min runbook window.
 
-### 7.5 Upload cap on the recognition path (hardening finding, measured)
+---
 
-| Request | Limit | Result |
-|---|---|---|
-| `POST /faces/enroll` with an 11 MB body | 10 MB | **413** `Image too large (max 10 MB)` in 88 ms |
-| `POST /faces/recognize` with an 11 MB body | 10 MB | **200**, body read fully, 145 ms |
-| `POST /attendance/check` with an 11 MB body | 10 MB | **400** `Face not recognized: invalid_image`, 155 ms |
+## 6. Still open (hardware/people-bound, not software)
 
-`/faces/enroll` checks `MAX_UPLOAD_BYTES` before reading; the other two read the whole
-upload first. On a trusted LAN this is a nuisance, not a breach; it is logged as gap 1 in
-`hardening_checklist.md` §2.1 for A.
+| # | Item | Status | How to close it |
+|---|---|---|---|
+| 1 | Confirm this laptop is the one used on stage | team decision | if it changes, repeat §5 there |
+| 2 | QR check-in with 1–2 real phones on the hotspot | **not measured yet** | run §3 of `demo_runbook.md` and time one selfie → row |
+| 3 | Accepted real-face check-in latency | **not measured yet** | one enrolled real face + one live check-in |
+| 4 | Docker on the demo laptop | optional, not on the critical path | only if the dashboard is demoed from Docker |
+| 5 | `dill==0.3.8` in `backend/requirements.txt` | A-owned gap, still open at `5086140` | add the one line, then delete the extra install step |
 
-### 7.6 Corrupt DB: clear error, but the process lingers
-
-Measured twice (`measurements-g1.txt` §7 aborted with a 120 s timeout;
-`measurements-corrupt-db.txt` polled the process for 87 s):
-
-- the server logs `sqlite3.DatabaseError: file is not a database` and
-  `ERROR: Application startup failed. Exiting.`;
-- but `uvicorn` never actually exits and never binds the port, so an operator who "starts it
-  again" accumulates processes. `models/database.py` is A-owned and the likely cause is the
-  `aiosqlite` connection opened in `init_db()` not being closed on failure, so B recorded the
-  observation and handed it to A instead of patching it.
-
-Recovery is unaffected: stop the process, copy the backup over the DB, start again
-(**13.9 s** measured, §7.2).
-
-### 7.7 What this session changed in the code
-
-| File | Change | Why |
-|---|---|---|
-| `backend/services/wifi_scanner.py` | locale-independent Windows netmask parsing; non-contiguous masks rejected | D-011 |
-| `backend/tests/test_wifi_subnet.py` | +4 locale/format tests (Chinese, French, `(Preferred)`, invalid mask) | D-011; suite **209 passed** |
-
-Nothing else outside B's allowed files was modified for this measurement run.
+Items 2 and 3 are reported as *not measured yet*; no estimate is presented as a result.

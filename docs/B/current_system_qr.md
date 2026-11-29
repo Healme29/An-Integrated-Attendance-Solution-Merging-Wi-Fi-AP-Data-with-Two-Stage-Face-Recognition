@@ -1,10 +1,11 @@
 # Current System — Rotating QR Attendance (source of truth for member B)
 
-> **Status:** current at `HEAD = 011840a` (`origin/main`, pulled 2026-11-24).
-> **Supersedes:** the Wi-Fi/ARP/schedule design in `network_validation.md`,
-> `offline_fallback.md`, `demo_runbook.md`, `deployment_guide.md`, `guide_review.md`,
-> `review_response.md` and the Wi-Fi evidence under `evidence/2026-11-13-windows/`.
-> Those files remain as **historical measurements**, not as a description of the running code.
+> **Status:** current at `origin/main = 5086140`, merged into `task-b` at `9775c49`
+> on 2026-11-29. `github.com` HTTPS was unreachable, so the latest `main` objects were
+> fetched through the GitHub API and the merge was completed locally before these edits.
+> **Supersedes:** the Wi-Fi/ARP/schedule design of the pre-pull branch. All B docs have
+> now been rewritten for the QR system; the raw measurements under
+> `evidence/2026-11-13-windows/` are labelled historical only.
 > Direction decision: **D-015** in `DECISIONS.md`. Old Wi-Fi code is archived locally on branch
 > **`wifi-backup-prepull`** (`a9ca24d`).
 > **Owner:** B · **Applies to:** backend deployment, demo environment, offline fallback, M3
@@ -24,21 +25,25 @@ The attendance rule is **three conditions**, but the network condition changed:
 
 The old ARP/MAC scan, AP BSSID pinning, per-student MAC registration, class schedules,
 `face_only` rows, strict classroom mode and auto-prompt polling **do not exist in the code**.
-They were removed before the pull (`AGENTS.md` §"Key Facts" says so; note that `AGENTS.md:104`
-incorrectly also claims the two-stage check-in is removed — see §5).
+They were removed in the v2 QR redesign (`AGENTS.md` §"Removed in v2").
 
-The two-stage idea **survives in a different form**: a teacher session moves through
-`start → spot (optional, repeatable) → end → closed`, and a student's rows move from
-`partial` (start/spot) to `verified` (end). Teacher manual rows are allowed only after close.
+The documented student flow is deliberately simple: the teacher starts a session, the
+projected QR rotates, the student scans it and submits **one selfie** to
+`/attendance/check-qr`, and a repeated check-in for that student and session is rejected
+(`409`). A teacher may close or end the session; manual corrections are audited and allowed
+only after the session closes. The code still stores an internal `check_type`/`phase`
+label for compatibility, but documentation and the demo describe **one check-in per student
+per session**, not a start/end pair of selfies.
 
 ---
 
 ## 2. Configuration (`backend/config.py`)
 
-Set these in the shell before starting `uvicorn`. The old variables
-`WI_FI_SUBNET`, `REQUIRE_CLASSROOM_WIFI`, `ATTENDANCE_CHECK_WINDOW_MINUTES` and
-`schedules.ap_bssid` are **dead** — `docker-compose.yml:17,19` still passes two of them and
-must be corrected by whoever owns that file.
+Set these in the shell before starting `uvicorn`. The old Wi-Fi-era variables are **dead**
+and appear nowhere in the running code or in `docker-compose.yml`. The compose file now
+passes only current variables: `DATABASE_PATH`, `INSIGHTFACE_HOME`, `TIMEZONE`,
+`CORS_ORIGINS`, `SCHOOL_SUBNET`, `FACE_SIMILARITY_THRESHOLD`, `QR_ROTATION_SECONDS` and
+`QR_GRACE_SECONDS`.
 
 | Variable | Default | Meaning / demo value |
 |---|---|---|
@@ -164,11 +169,11 @@ There are **no** `/wifi/*`, `/schedules/*` or `/prompt/*` routes.
 7. **Identity binding:** the matched student must be the `student_id` in the query, otherwise
    `403` and **no row is written**.
 8. SHA-256 replay guard: the exact same photo file may be used once per day (`409`).
-9. Insert row with `check_type` = current phase, `spot_round`, `confidence`, `ip_address`,
-   `faces_detected`, local timestamp. `start` → `partial`, `end` → `verified`.
-10. Teacher moves to `end` (new QR token), then closes the session; manual rows are only
-    possible after close. The roster and CSV collapse these rows into
-    `verified / partial / pending / absent`.
+9. Insert **one** attendance row for this student and session with `check_type`, `confidence`,
+   `ip_address`, `faces_detected`, and a local timestamp. A second check-in for the same
+   student and session is refused (`409`).
+10. The teacher ends or closes the session; manual rows are only possible after close. The
+    roster and CSV show the check-in as present or pending for each enrolled student.
 
 Enrollment stores at most 5 embeddings per student as
 `DATA_DIR/embeddings/student_<id>.pkl`, plus a crop under `DATA_DIR/faces/`.
@@ -186,9 +191,11 @@ Enrollment stores at most 5 embeddings per student as
 | `qr_sessions` | `token`, `prev_token`, `token_rotated_at`, `class_id`, `phase`, `spot_round`, `is_active` | rotating QR state |
 | `attendance` | `qr_session_id`, `check_type`, `spot_round`, `confidence`, `ip_address`, `status`, `faces_detected`, `manual_by/at/reason` | audit rows |
 
-`init_db()` enables WAL, migrates old `schedule_id` rows into `qr_session_id = 0`, and drops
-`schedule_students`, `schedules` and `ap_logs` on startup. `AGENTS.md`'s four-table schema is
-out of date; so is `CLAUDE_CONTEXT_UPDATE.txt` §"do not redesign the two-stage flow".
+`init_db()` enables WAL and applies additive `ALTER TABLE ... ADD COLUMN` migrations only.
+A database from the removed schedule-based design is **refused at startup** with a
+`RuntimeError` naming the offending tables — it is never silently rebuilt. Archive such a
+file in `backups/`, start with a fresh file, restore demo data with `seed_demo.py --reset`
+and re-enroll faces. `backend/tests/test_schema.py` is the contract test for these six tables.
 
 ---
 
@@ -243,7 +250,7 @@ still pays the model load (historically 13.4 s cold, 1.5 s warm). Call
 ```
 
 `--reset` wipes all tables and stale embedding/crop files, creates `Demo Class` /
-`Demo Room A`, an active **start-phase** QR session and five `start` attendance rows.
+`Demo Room A`, an active QR session and five sample attendance rows.
 **Stop the server first on Windows** (the script writes SQLite directly). Seed data has no
 faces, so recognition must be demonstrated with a real enrolled student.
 
@@ -277,11 +284,12 @@ Get-ChildItem "$env:USERPROFILE\.insightface\models\buffalo_l"        # 5 .onnx 
 .\.venv\Scripts\python.exe -m pytest backend/tests -q
 ```
 
-Result after the pull and after installing `qrcode[pil]==8.0.0`: **38 passed in 7.3 s**
-(`.venv/pytest_after_pull.log`). Coverage: 18 QR-session tests (token rotation, grace,
-phase transitions, spot rounds, subnet, teacher auth) and 20 attendance tests (two-stage
-flow, duplicates, replay, identity binding, manual attendance, roster/CSV, enrollment
-hardening, health). ML inference is mocked; no real face is required.
+Result after the 2026-11-29 merge of `origin/main` (`5086140`) into `task-b`: **42 passed**
+(`.\.venv\Scripts\python.exe -m pytest backend/tests -q`), including the
+`backend/tests/test_schema.py` database contract test. The earlier 38-test result is dated.
+Coverage includes QR session token rotation and grace, subnet checks, teacher auth, duplicate
+and replay guards, identity binding, manual attendance, roster/CSV, enrollment hardening,
+health and the six-table schema. ML inference is mocked; no real face is required.
 
 Old evidence (`docs/D/evidence/pytest_result.txt` = 139 tests, `smoke_test_result.txt` with
 `/wifi/scan`, and the `docs/B/evidence/2026-11-13-windows/` measurements) is **historical**
@@ -294,15 +302,16 @@ and must never be presented as the current suite or current endpoints.
 | # | Gap | Owner |
 |---|---|---|
 | 1 | `dill==0.3.8` still missing from `backend/requirements.txt` and the Dockerfile → fresh install can 500 on recognition | A |
-| 2 | `docker-compose.yml` passes dead `WI_FI_SUBNET` / `ATTENDANCE_CHECK_WINDOW_MINUTES`; comment still says "schedule windows" | B/A (compose is B-owned) |
-| 3 | `AGENTS.md:104`, endpoint table and DB table list are stale; `CLAUDE_CONTEXT_UPDATE.txt` still mentions strict Wi-Fi mode | A/D (repo-level docs) |
+| 2 | `docker-compose.yml` dead-variable note — **closed 2026-11-29**: compose now passes `SCHOOL_SUBNET` and the two QR timing variables only | B — done |
+| 3 | `AGENTS.md` is now current after A's 2026-11-28/29 commits; B's docs were aligned to it on 2026-11-29 | A/D — done |
 | 4 | Teacher password is a demo default (`attendance2026`) and tokens are process-local | A |
 | 5 | `status='verified'` is hardcoded in the INSERT while the response computes `partial`/`verified`; roster derives status from row presence | A |
 | 6 | Hotspot run with two phones is still **not measured** for the QR flow | B |
 | 7 | Real-face accepted check-in timing is still **not measured** | A/B |
 
-Gap 2 is in a B-owned file (`docker-compose.yml`) and can be fixed without touching A's
-files; it is deliberately listed rather than silently patched during a documentation sync.
+Gaps 2 and 3 are closed. Gap 1 remains A-owned: `dill==0.3.8` is still absent from
+`backend/requirements.txt` and `backend/Dockerfile`, so a fresh install needs the explicit
+extra install command shown in §6.1.
 
 ---
 

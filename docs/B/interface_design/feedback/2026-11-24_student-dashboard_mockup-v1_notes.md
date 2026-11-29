@@ -5,7 +5,7 @@
 > `2026-11-24_landing_mockup-v1.html`; the teacher console is
 > `2026-11-24_teacher-dashboard_mockup-v1.html`.
 > Palette and text hierarchy: `2026-11-24_design-system_notes.md` (identical in all three).
-> Current backend facts: `docs/B/current_system_qr.md` · decision `docs/B/DECISIONS.md` D-015.
+> Current backend facts: `docs/B/current_system_qr.md` · decisions `docs/B/DECISIONS.md` D-015–D-017.
 
 ## Revision 2 (2026-11-25) — phone layout and persistent navigation markers
 
@@ -16,7 +16,7 @@ horizontal top nav instead of a sidebar:
   hamburger button; the nav becomes a right-side drawer with overlay, `Escape` to close and
   `aria-expanded`. Stats become two columns (one below 420 px), QR artwork shrinks to 140 px,
   buttons go full width, and each "Today's rows" entry becomes a labelled two-line card
-  (phase / time / status) below 600 px. Verified at a 390 px viewport: no horizontal overflow.
+  (check-in / time / status) below 600 px. Verified at a 390 px viewport: no horizontal overflow.
 - **Persistent state:** the active section keeps an ink pill with lime text and a `●` marker;
   visited sections keep a soft `✓`. Both are stored in `sessionStorage`, so they survive a
   reload. Hover still lifts the item 2 px with a light ink wash. The legend
@@ -31,26 +31,27 @@ horizontal top nav instead of a sidebar:
 ## What this view shows
 
 1. **Header** — signed-in demo student and demo NIM, plus the network verdict (`IN SUBNET`).
-2. **Three stats** — active session, rows today, attendance status (`Partial`).
-3. **Projected QR card** — class/phase/token context, CSS QR placeholder, and the
+2. **Three stats** — active session, rows today, attendance status (`Present`).
+3. **Projected QR card** — active-session/token context, CSS QR placeholder, and the
    `SCAN & CHECK IN` action. The real image is `GET /qr-sessions/active/qr.png`.
 4. **Three-signal card** — school network, current QR token, face + liveness, identity binding
-   and the resulting row status.
-5. **Today's rows** — `start` → partial, `spot` → partial, `end` → pending/absent, using the
-   roster's own values (`verified / partial / pending / absent`).
+   and the resulting present/pending/absent status.
+5. **Today's rows** — one successful QR check-in and two rejected attempts (`409` repeat,
+   `403` off-hotspot); no row is written for a rejection.
 6. **My record** — points at `GET /attendance/student/{id}` and notes that a teacher correction
    only appears after the session closes.
 
-## Copy accuracy checked against `011840a`
+## Copy accuracy checked against `5086140`
 
-- Token: 6 characters, rotates every 5 s, previous token valid 10 s. A phase change rotates the
-  token and clears `prev_token` — hence the note under the session control in the teacher view.
+- Token: 6 characters, rotates every 5 s, previous token valid 10 s. Ending the session
+  invalidates the token.
 - A failed condition writes **no row**: outside `SCHOOL_SUBNET` → 403, invalid/expired token →
-  400, wrong face or identity mismatch → 403, duplicate for the phase → 409.
-- `face_only` does not exist; it must not be reintroduced as a status.
+  400, wrong face or identity mismatch → 403, repeat check-in in the same session → 409.
+- `face_only`, `partial` and `verified` do not exist in the documented flow; they must not be
+  reintroduced as statuses (D-016).
 - "SCAN & CHECK IN" is a visual affordance only. This page does not implement a scanner; the
-  student flow lives in the Flutter app, and the check-in call is
-  `POST /attendance/check-qr?student_id=&token=` with a multipart selfie.
+  student flow lives in the Flutter app: `POST /qr-sessions/validate` validates the token, then
+  `POST /attendance/check-qr?student_id=&token=` accepts **one** multipart selfie.
 - Liveness is passive and on by default (`LIVENESS_ENABLED=true`, minimum score 0.35).
 
 ## What C needs to decide

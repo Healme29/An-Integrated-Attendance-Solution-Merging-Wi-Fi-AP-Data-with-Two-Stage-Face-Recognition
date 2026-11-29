@@ -86,7 +86,7 @@ nav { height: 88px; display: flex; align-items: center; justify-content: space-b
 .finder::after { content: ""; position: absolute; inset: 5px; background: var(--ink); }
 .finder.tl { top: 0; left: 0; } .finder.tr { top: 0; right: 0; } .finder.bl { bottom: 0; left: 0; }
 .qr-copy { flex: 1; min-width: 200px; }
-.qr-copy .phase { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--muted); }
+.qr-copy .session { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--muted); }
 .qr-copy .token { font-size: 36px; font-variant-numeric: tabular-nums; font-weight: 700; letter-spacing: .08em; margin: 12px 0 6px; }
 .qr-copy .time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 16px; background: var(--lime); padding: 15px 22px; border-radius: 40px; font-size: 13px; font-weight: 600; margin-top: 24px; transition: .25s; }
@@ -207,8 +207,8 @@ body:not(.ready) .nav-links, body:not(.ready) .nav-links a { transition: none; }
 
   <section class="stats">
     <div class="stat"><div class="label">Active session</div><div class="value">01</div><div class="foot">DEMO CLASS · DEMO ROOM A</div></div>
-    <div class="stat"><div class="label">Rows today</div><div class="value">03</div><div class="foot">START · SPOT · END</div></div>
-    <div class="stat"><div class="label">Attendance status</div><div class="value">Partial</div><div class="foot">FINAL CHECK STILL OPEN</div></div>
+    <div class="stat"><div class="label">Rows today</div><div class="value">01</div><div class="foot">ONE CHECK-IN PER SESSION</div></div>
+    <div class="stat"><div class="label">Attendance status</div><div class="value">Present</div><div class="foot">CHECK-IN RECORDED</div></div>
   </section>
 
   <section class="grid" id="checkin">
@@ -219,35 +219,34 @@ body:not(.ready) .nav-links, body:not(.ready) .nav-links a { transition: none; }
           <div class="qr-noise"></div><div class="finder tl"></div><div class="finder tr"></div><div class="finder bl"></div>
         </div>
         <div class="qr-copy">
-          <p class="phase">CURRENT PHASE · START</p>
+          <p class="session">ACTIVE SESSION · DEMO CLASS</p>
           <p class="token">A7K2Q9</p>
           <p class="time">ROTATES EVERY 5 S · PREVIOUS TOKEN VALID 10 S</p>
           <a href="#rows" data-section="rows" class="button">SCAN &amp; CHECK IN <span>↗</span></a>
         </div>
       </div>
-      <div class="card-pad" style="padding-top:0"><p class="panel-caption">ILLUSTRATIVE TOKEN — NOT A LIVE QR CODE</p></div>
+      <div class="card-pad" style="padding-top:0"><p class="panel-caption">VALIDATED BY POST /qr-sessions/validate · CHECK-IN VIA POST /attendance/check-qr</p></div>
     </article>
 
     <article class="card">
       <div class="card-head"><div><h3>The three signals</h3><p class="meta">ALL REQUIRED BEFORE A ROW IS WRITTEN</p></div><span class="num">02 ↗</span></div>
       <div class="signal-panel">
         <div class="signal-row"><span class="key">School network</span><span class="tag tag-pass">In subnet</span></div>
-        <div class="signal-row"><span class="key">QR token</span><span class="value">Current phase</span></div>
+        <div class="signal-row"><span class="key">QR token</span><span class="value">Valid token</span></div>
         <div class="signal-row"><span class="key">Face + liveness</span><span class="tag tag-pass">Matched</span></div>
         <div class="signal-row"><span class="key">Identity</span><span class="value">Bound to student</span></div>
-        <div class="signal-row"><span class="key">Result</span><span class="tag tag-pass">Partial</span></div>
+        <div class="signal-row"><span class="key">Result</span><span class="tag tag-pass">Present</span></div>
         <p class="panel-caption">OUTSIDE SUBNET OR WRONG FACE → 403, NO ROW</p>
       </div>
     </article>
   </section>
 
   <section class="rows" id="rows">
-    <div class="rows-head"><h3>Today's rows</h3><p class="panel-caption">START → PARTIAL · END → VERIFIED</p></div>
-    <div class="mini-row"><span class="who">Start check-in</span><span class="stage">start</span><span class="when">08:02</span><span class="state warn">partial</span></div>
-    <div class="mini-row"><span class="who">Spot check</span><span class="stage">spot</span><span class="when">10:14</span><span class="state warn">partial</span></div>
-    <div class="mini-row"><span class="who">Final check</span><span class="stage">end</span><span class="when">—</span><span class="state wait">pending</span></div>
-    <div class="mini-row"><span class="who">Classmate</span><span class="stage">—</span><span class="when">—</span><span class="state wait">absent</span></div>
-    <p class="panel-caption" style="margin-top:14px">STATUS VALUES: VERIFIED / PARTIAL / PENDING / ABSENT</p>
+    <div class="rows-head"><h3>Today's rows</h3><p class="panel-caption">ONE SELFIE → ONE ROW · REPEAT → 409</p></div>
+    <div class="mini-row"><span class="who">Demo Class · 08:02</span><span class="stage">QR check-in</span><span class="when">A7K2Q9</span><span class="state ok">present</span></div>
+    <div class="mini-row"><span class="who">Repeat scan</span><span class="stage">409 · no row</span><span class="when">—</span><span class="state warn">rejected</span></div>
+    <div class="mini-row"><span class="who">Off-hotspot attempt</span><span class="stage">403 · no row</span><span class="when">—</span><span class="state warn">rejected</span></div>
+    <p class="panel-caption" style="margin-top:14px">STATUS VALUES: PRESENT / PENDING / ABSENT · NO PARTIAL ROW</p>
   </section>
 
   <section class="record" id="record">

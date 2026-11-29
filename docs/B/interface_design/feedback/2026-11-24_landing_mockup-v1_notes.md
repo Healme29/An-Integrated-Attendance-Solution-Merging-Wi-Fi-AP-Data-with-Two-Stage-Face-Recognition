@@ -6,14 +6,14 @@
 > `2026-11-24_student-dashboard_mockup-v1_notes.md` and
 > `2026-11-24_teacher-dashboard_mockup-v1_notes.md`.
 > Palette and text hierarchy: `2026-11-24_design-system_notes.md` (identical in all three).
-> Current backend facts: `docs/B/current_system_qr.md` · decision `docs/B/DECISIONS.md` D-015.
+> Current backend facts: `docs/B/current_system_qr.md` · decisions `docs/B/DECISIONS.md` D-015–D-017.
 
 ## What this view shows
 
 1. **Hero** — `A.TTEND` logo, the unchanged display headline "THREE SIGNALS. ONE ATTENDANCE.",
    a short project description, and links into the two dashboards.
 2. **Marquee** — the three conditions: `SCHOOL NETWORK / CURRENT QR TOKEN / MATCHING FACE`.
-3. **01 / The conditions** — a decision panel (all three conditions passing → `partial`) and a
+3. **01 / The conditions** — a decision panel (all three conditions passing → present) and a
    refusal panel (four ways a check-in is rejected with no row written).
 4. **02 / How it decides** — the lime band with the four-step flow and the honest fine print
    (5 s rotation, 10 s grace, subnet gate rather than room-level proof).
@@ -26,9 +26,10 @@ inverted marquee with yellow `✳`, asymmetric two-column grid, lime band with o
 pills, `IntersectionObserver` reveal, mobile drawer, and reduced-motion fallback.
 
 Changed only where the system changed: Wi-Fi AP / class window / start+end selfie became
-school network / QR token / face + liveness; `/attendance/preflight` + `/attendance/check`
-became `GET /qr-sessions/active` → `POST /attendance/check-qr`; `face_only` was replaced by the
-four current roster values. The old landing mockup is labelled historical in the folder index.
+SCHOOL_NETWORK / CURRENT QR TOKEN / ONE SELFIE; `/attendance/preflight` + `/attendance/check`
+became `GET /qr-sessions/active` → `POST /qr-sessions/validate` → `POST /attendance/check-qr`.
+`face_only` and `partial` were replaced by `present / pending / absent`. The old landing mockup
+is labelled historical in the folder index.
 
 ## What D/C need to decide
 
