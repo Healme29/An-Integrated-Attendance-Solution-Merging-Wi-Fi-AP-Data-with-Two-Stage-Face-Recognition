@@ -53,27 +53,17 @@ There is a big, finished-looking dashboard redesign that was never committed
 5. If something is broken, write down exactly what you see and ask A or B for help
    before doing anything else.
 
-### D2. Fix the ONE failing test (this is your one allowed Python edit)
-The test suite has 124 tests; 123 pass. The failing one is
-`backend/tests/test_routers.py :: TestRootEndpoint :: test_dashboard_served` (around
-line 443). It checks that the served dashboard contains the text `"Teacher Dashboard"`,
-but the redesigned dashboard's title is now
-`"Face Attendance System - Presentation Dashboard"`.
+### D2. ~~Fix the ONE failing test~~ — DONE, nothing to do
+This task is **closed**. The old `backend/tests/test_routers.py` file no longer exists:
+the v2 test suite is `test_schema.py`, `test_qr_sessions.py`, and `test_attendance_qr.py`,
+and it reports **42 passed** with no failures.
 
-Fix: open `backend/tests/test_routers.py`, find the line:
+You do not edit Python files. If a dashboard change ever breaks a test, revert your change
+and tell A. Verify the baseline any time with:
 
-```python
-assert "Teacher Dashboard" in response.text
+```bash
+python -m pytest backend/tests -q      # expect: 42 passed
 ```
-
-change it to:
-
-```python
-assert "Face Attendance System - Presentation Dashboard" in response.text
-```
-
-Then verify: `python -m pytest backend/tests -q` → expect **124 passed**.
-Commit: `git commit -am "Fix dashboard test to match new title"`.
 
 ### D3. Evidence pack (you will reuse this for every report)
 Collect proof that the system works, saved into `docs/D/evidence/`:
@@ -89,8 +79,8 @@ Collect proof that the system works, saved into `docs/D/evidence/`:
    (login, selfie check-in, history) into the same folder.
 
 ### D4. Progress report (~Nov 1, 2026) — your main M1 deliverable
-Collect one written input from each member by **Oct 29** (A: threshold numbers; B: Wi-Fi
-validation results; C: device test summary; your own: D1–D3 evidence), then assemble a
+Collect one written input from each member by **Oct 29** (A: threshold numbers; B:
+deployment/network results; C: device test summary; your own: D1–D3 evidence), then assemble a
 short report with this skeleton (2–4 pages is enough):
 
 1. **Goals** — the 3-condition attendance rule (copy from PROJECT_CONTEXT §1)
@@ -112,7 +102,7 @@ evidence, and the demo must run on a script that cannot fail silently.
 
 | # | Stage | Window | Gate | What you produce |
 |---|-------|--------|------|------------------|
-| 1 | Finish the dashboard + refresh evidence | Nov 2–15 | — | Remaining polish items (status colors, schedule/date filter, CSV button, print CSS, responsive). One small change → one commit → one browser check. Refresh `docs/D/evidence/` |
+| 1 | Finish the dashboard + refresh evidence | Nov 2-15 | - | Remaining polish items (status colors, roster/session filter, CSV button, print CSS, responsive). One small change → one commit → one browser check. Refresh `docs/D/evidence/` |
 | 2 | Teacher requirements + pilot logistics | Nov 16–29 | **G4** | `docs/D/teacher_requirements.md` written, and the **pilot date + student roster locked**. This is the project's critical path — treat it as your most important deadline |
 | 3 | Pilot pack + slide skeleton | Nov 30–Dec 6 | — | Observation sheet, metrics form, recording plan, who stands where, slide outline |
 | 4 | Document the pilot | Dec 7–13 | **G9** | Photos, video, notes, timings into `docs/D/pilot_evidence/` |
@@ -132,7 +122,7 @@ finished; two dry-run reports written; you can run the demo from paper without i
   differently in the slides.
 - If the live demo fails on stage, what is the exact sentence you say and what do you show
   next?
-- What would a skeptical examiner attack first (anti-spoofing, Wi-Fi reliability, small
+- What would a skeptical examiner attack first (anti-spoofing, subnet ≠ room presence, small
   sample size), and where in the slides is the honest answer?
 
 **Escalation:** stage 2 is the only stage in the whole plan that can stop everyone else.

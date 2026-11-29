@@ -1,27 +1,60 @@
 ==============================================
-  TESTING PROCEDURE - Attendance System
+  TESTING PROCEDURE - Attendance System (v2.1.0)
+  Rotating QR + face recognition
 ==============================================
 
---- 1. Run backend unit tests (no ML models needed) ---
+--- 1. Run backend unit + contract tests (no ML models needed, ~3.5 s) ---
 python -m pytest backend/tests -q
+EXPECTED: 42 passed
+  - test_schema.py        schema contract, additive migration, legacy DB refusal
+  - test_qr_sessions.py   session lifecycle, token rotation, phase transitions
+  - test_attendance_qr.py check-in rules (identity binding, duplicates, subnet, replay)
 
---- 2. Start the backend server ---
+--- 2. Start the backend server (from the repo root) ---
 uvicorn backend.main:app --reload
 
---- 3. Open API docs in browser (while server is running) ---
-http://localhost:8000/docs
-http://localhost:8000/dashboard
+--- 3. Open in the browser while the server is running ---
+http://localhost:8000/docs        interactive API docs
+http://localhost:8000/dashboard   teacher dashboard
+http://localhost:8000/health      expect {"status":"ok","database":"ok"}
 
---- 4. Run E2E smoke test (open a SECOND terminal, server must be running) ---
+--- 4. Run the end-to-end smoke test (SECOND terminal, server must be running) ---
 python backend/scripts/smoke_test.py --base-url http://127.0.0.1:8000
+EXPECTED: 26/26 checks PASS
+Optional load variant (N concurrent faceless uploads):
+python backend/scripts/smoke_test.py --load 30
 
---- 5. Stop the server ---
-Press CTRL+C in the server terminal
+--- 5. Manual QR demo (teacher + student) ---
+1. Dashboard -> log in (TEACHER_USERNAME / TEACHER_PASSWORD, default teacher /
+   attendance2026) -> create a class -> enroll at least one student.
+2. Press "Start Class Session". The QR appears and the token changes every 5 s.
+3. Phone app -> log in with NIM -> "Scan Start QR" -> scan -> selfie.
+   Dashboard roster shows the student as Partial.
+4. Dashboard -> "Start Final Attendance" -> student scans the new QR -> final selfie.
+   Roster shows Verified.
+5. Dashboard -> "Download CSV" -> the row is in the export.
+6. Dashboard -> "End Session" -> further QR check-ins are refused.
 
---- OPTIONAL: threshold evaluation (needs YOLOv8 + InsightFace models) ---
-python backend/scripts/evaluate_threshold.py
+--- 6. Optional: seed demo data (offline demo without real students) ---
+python backend/scripts/seed_demo.py --reset --students 30
 
---- OPTIONAL: run Flutter mobile app ---
+--- 7. Optional: threshold evaluation (reads stored embeddings, no ML models loaded) ---
+python backend/scripts/evaluate_threshold.py --markdown --output docs/threshold_report.md
+
+--- 8. Optional: run the Flutter app ---
 cd mobile
 flutter pub get
 flutter run
+
+--- 9. Stop the server ---
+Press CTRL+C in the server terminal
+
+==============================================
+  NOTES
+==============================================
+- The check-in endpoint only accepts requests whose client IP is inside SCHOOL_SUBNET
+  (default 192.168.0.0/16; loopback always allowed). A 403 "You are not connected to the
+  school network." is the gate working, not a failure.
+- A database from the removed schedule-based design is refused at startup on purpose.
+  Archive it, restart to get a fresh schema, then re-seed and re-enroll faces.
+- Do not use --reload for a demo run (the file watcher can restart mid-presentation).

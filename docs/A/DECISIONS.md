@@ -11,6 +11,16 @@
 > - Bukti harus berupa angka, log, atau artefak yang bisa dibuka orang lain. Kalau belum
 >   diukur, tulis `not measured yet` — jangan menebak.
 
+## Status of the entries below (2026-11-29)
+
+> **Read this first.** Entries D-001 to D-011 were written while the project still had the
+> v1 schedule-based / ARP design. The **decisions themselves are still valid** where they
+> concern the face pipeline (D-001 threshold 0.5, D-002 `imgsz` 640, D-003 multi-face ratio
+> 0.10). Entries that reason about `schedules`, `ap_bssid`, ARP visibility or the
+> `face_only` status are **historical**: that layer was removed in the v2 rotating-QR
+> redesign, and the presence proof is now a rotating QR token plus a `SCHOOL_SUBNET` check.
+> Keep them as a record of the reasoning; do not cite them as the current design.
+
 ## Template entri (salin untuk setiap keputusan)
 
 ```markdown

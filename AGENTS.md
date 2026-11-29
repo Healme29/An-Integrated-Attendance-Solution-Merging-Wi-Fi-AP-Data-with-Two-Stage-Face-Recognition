@@ -76,9 +76,22 @@ This machine: Flutter SDK at `C:\flutter` (on user PATH), Android SDK at `C:\And
 - Teacher flow: POST `/qr-sessions/start` → dashboard renders `/qr-sessions/active/qr.png`,
   auto-refreshed every 5 s; POST `/qr-sessions/end` closes the session
 - **One active session at a time**: starting a new session auto-closes the previous one
-- QR token: 6-char uppercase alphanumeric (unambiguous alphabet), rotates every
+- QR token: 6-char uppercase alphanumeric (unambiguous alphabet
+  `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` = 32 chars, no `0/O`/`1/I`/`L`), generated with
+  `secrets.choice`, compared with `secrets.compare_digest`; rotates every
   `QR_ROTATION_SECONDS` (default 5); the previous token stays valid for `QR_GRACE_SECONDS`
   (default 10) after rotation, so slow scans do not fail
+- QR payload is **JSON**, rendered server-side by `qrcode[pil]` 8.0.0 via
+  `qrcode.make(payload, box_size=12, border=2)` → PNG with `Cache-Control: no-store`:
+  `{"session_id": N, "token": "K7M2QX", "class_name": "...", "phase": "start|spot|end", "spot_round": 0}`.
+  `room` is NOT in the payload and only `token` is trusted — the server re-derives the session
+- A phase change (`set_phase`) issues a NEW token and resets `prev_token = NULL`, so a token
+  from a previous phase can never authorise the next one
+- Dashboard refresh: polls `/qr-sessions/active` every 5 s (3 s in projector mode) and
+  reloads `/qr-sessions/active/qr.png?v=<Date.now()>` to bypass the cache; the 6 characters
+  are also printed as text as a fallback for a camera failure
+- App side: `mobile_scanner` (`DetectionSpeed.noDuplicates`) → `jsonDecode` → `payload["token"]`
+  with a fallback to the raw string → `POST /qr-sessions/validate` **before** the camera opens
 - Student flow: login by NIM → scan QR (`/qr-sessions/validate`) → selfie →
   `POST /attendance/check-qr?student_id=&token=` with multipart image
 - Check-in is bound to the logged-in `student_id`: the accepted face must match that

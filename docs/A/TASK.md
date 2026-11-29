@@ -8,8 +8,9 @@ Peran kamu ada dua: (1) **validasi akurasi sistem dengan data nyata** — bagian
 paling kritis proyek, dan (2) **lead**: review PR anggota lain, jaga tes tetap hijau,
 pimpin integrasi dan uji coba kelas nyata.
 
-Yang sudah TIDAK perlu kamu kerjakan (sudah selesai & lolos tes): two-stage logic,
-schedule enforcement, hardening enrollment, NIM lookup, CSV export. Jangan dibangun ulang.
+Yang sudah TIDAK perlu kamu kerjakan (sudah selesai & lolos tes): rotating-QR session
+lifecycle, phase machine (`start → spot → end → closed`), identity-bound check-in,
+hardening enrollment, NIM lookup, CSV export. Jangan dibangun ulang.
 
 > **ATURAN BAHASA:** OUTPUT DAN INPUT DI SEMUA SISTEM PROYEK INI HARUS DALAM BAHASA
 > INGGRIS, karena tugas besar ini berbahasa Inggris dan hasilnya juga dinilai dalam bahasa
@@ -75,7 +76,7 @@ dan demo memakai konfigurasi yang sudah diuji, bukan nilai default.
 | 2 | Kalibrasi deteksi | 2–15 Nov | **G3** | Bandingkan `YOLO_CONF_THRESHOLD` 0.25 / 0.30 / 0.35 dan `YOLO_IMG_SIZE` 640 vs 1280 → `docs/A/yolo_tuning.md` (tabel trade-off kecepatan vs recall) + nilai final dikunci |
 | 3 | Bukti ketahanan | 9–22 Nov | — | Minimal 5 orang: terang, redup, wajah miring, berkacamata, masker → `docs/A/robustness_test.md` |
 | 4 | Siapkan pilot | 16–29 Nov | **G7** | `docs/A/pilot_plan.md` (metrik sukses) + enroll 5–10 siswa di kelas asli |
-| 5 | Pimpin pilot + analisis | 7–20 Des | **G9, G10** | Eksekusi lapangan + `docs/A/pilot_report.md`: % start→end tersambung, % `verified` vs `face_only`, detik per check-in, daftar kegagalan |
+| 5 | Pimpin pilot + analisis | 7–20 Des | **G9, G10** | Eksekusi lapangan + `docs/A/pilot_report.md`: % start→final tersambung, % `verified` vs `partial`, detik per check-in, daftar kegagalan |
 | 6 | Kunci scope + jaga integrasi | 21 Des–18 Jan | **G12–G16** | Satu halaman "apa yang didemokan / tidak"; draft `docs/A/anti_spoofing.md` (kerja tulis, aman di minggu libur); verifikasi config di mesin demo |
 
 **Selesai jika (DoD):** keempat dokumen berisi angka nyata; konfigurasi final tertulis

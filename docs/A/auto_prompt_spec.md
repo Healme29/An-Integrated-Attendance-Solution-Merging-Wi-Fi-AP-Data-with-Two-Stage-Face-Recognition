@@ -1,73 +1,35 @@
-# SPEC — Auto Check-in Prompt (Tingkat 1: Polling)
+# SUPERSEDED — Auto Check-in Prompt (polling) — removed in v2
 
-> Untuk dikerjakan/ direview **C (Flutter)**. Endpoint backend sudah JADI dan
-> teruji hidup (lihat Progress Log 2026-10-24). Perubahan backend: TIDAK ADA
-> aturan presensi yang berubah — ini rekomendasi UI murni di atas sistem lama.
+> **Status: OBSOLETE. Do not implement this.**
+> This spec describes a feature of the removed schedule-based design (v1): a
+> `GET /me/prompt?student_id=` endpoint, `backend/routers/prompt.py`,
+> `backend/tests/test_prompt.py`, and a `wifi_seen` field fed by the ARP scan.
+> **None of those exist any more.** The router, the endpoint, its tests and the
+> ARP-based Wi-Fi stage were all deleted in the v2 rotating-QR redesign.
+> Kept only as a historical record.
 
-## Status
-- ✅ **Backend selesai**: `GET /me/prompt?student_id=N` (backend/routers/prompt.py,
-  terdaftar di main.py) + 7 test (backend/tests/test_prompt.py) — suite 131/131 hijau.
-- ⬜ **Flutter**: heartbeat + navigasi otomatis (spec di bawah).
+## What replaced it
 
-## Kontrak endpoint
+The app no longer needs a server "prompt" endpoint, because the **phase is part of the
+session itself** and the app already polls it:
 
-```
-GET /me/prompt?student_id=<id>          # app polls every 15–30 s while open
-200 → {
-  "student_id": 8,
-  "prompt": true,            # TRUE = app boleh menampilkan banner auto check-in
-  "check_available": true,   # ada stage yang bisa diisi (start/end)
-  "wifi_seen": true,         # MAC device siswa terdeteksi di jaringan kelas
-  "reason": null,            # alasan jika prompt=false
-  "schedule_id": 9,
-  "class_name": "Uji Auto Prompt",
-  "room": "Ruang Seminar",
-  "check_type": "start",     # stage yang harus diisi ("start" lalu "end")
-  "bssid": "54:2b:de:fd:90:21"
-}
-```
+| Old (v1, removed) | Current (v2) |
+|---|---|
+| `GET /me/prompt?student_id=N` → `{prompt, check_available, wifi_seen}` | `GET /qr-sessions/active` → `{id, class_name, room, phase, spot_round, ...}` |
+| App polls every 15–30 s for a banner | App polls every 5 s and shows the phase-aware action button |
+| "Start" / "End" stage implied by a schedule window | Phase machine `start → (spot)* → end → closed`, driven by the teacher's dashboard |
+| `wifi_seen` from an ARP scan of the student's MAC | Client IP checked against `SCHOOL_SUBNET` at check-in time |
+| Automatic navigation into the camera | The student explicitly taps "Scan Start QR" / "Scan Final QR" |
 
-Nilai `reason` yang mungkin saat `prompt=false`:
-- `no_active_schedule` — tak ada kelas aktif sekarang (bisa idle, berhenti polling/informasi)
-- `device_not_seen_on_network` — kelas aktif tapi MAC HP tidak ditemukan (banner TIDAK boleh muncul otomatis)
-- `check_in_complete` — start+end sudah lengkap (berhenti prompt)
-- `device: null mac` — siswa belum punya MAC di server (pulangkan ke Settings/daftar MAC)
+## Current behaviour (implemented in `mobile/lib/screens/home_screen.dart`)
 
-404 → `student_not_found` (session invalid; arahkan ke login).
+| Session phase | Button the student sees |
+|---|---|
+| `start` | **Scan Start QR** → selfie → status `partial` |
+| `spot` | **Scan Spot Check QR** → selfie → spot evidence for `spot_round` |
+| `end` | **Scan Final QR** → selfie → status `verified` (button hidden afterwards) |
+| `closed` | No button; the session is over |
 
-## Rencana integrasi Flutter (siapa mengerjakan: C)
-
-1. **Service baru** `lib/services/prompt_service.dart`:
-   - poll `GET /me/prompt?student_id=<id>` tiap 15–30 s ketika app di foreground
-     (Timer.periodic; `%` pertimbangkan stop dgn WidgetsBindingObserver saat
-     background untuk hemat baterai).
-   - state minimal: last prompt json + dedupe (jangan tampilkan banner dua kali
-     untuk check_type yg sama → simpan `schedule_id+check_type` yang sudah
-     ditawarkan di memori).
-2. **UI banner** di HomeScreen saat `prompt==true`:
-   "Kelas {class_name} ({room}) terdeteksi — {check_type} check-in sekarang?"
-   + countdown ikut jendela kelas (opsional) + tombol [Ya] → navigasi kamera
-   dengan parameter `student`, `schedule_id`, `check_type` (parameter yang sama
-   seperti tombol manual yang sudah ada — reuse flow camera & service).
-3. **Navigasi otomatis**: setelah tombol Ya, lanjutkan alur kamera lama
-   (`camera screen` → POST `/attendance/check`) — validasi tetap sama. The
-   endpoint now also requires the logged-in `student_id` query parameter, so
-   the face must match the account that is signed in. Jangan pernah bypass
-   kamera manual (kunci UX jujur).
-4. **Settings**: tambah field "Auto check-in (on/off)" default ON — kuesioner
-   etika: kamera tidak boleh membuka semuanya tanpa satu konfirmasi tap siswa.
-5. **Error handling**: server down / timeout → sembunyikan banner; coba lagi
-   di poll berikutnya. Jangan crash app atau blok alur manual yang sudah ada.
-
-## Keputusan desain (harus dipegang)
-- `prompt` hanya true bila MAC terlihat → premis "HP siswa dinyatakan di
-  kelas server". Tanpa Wi-Fi: banner TIDAK muncul otomatis (siswa masih bisa
-  check-in manual → status akhir jadi `face_only`, aturan lama).
-- Semua logic jendela waktu/duplikasi/missing start tetap di backend —
-  app tidak menghitung apa pun sendiri.
-
-## Masa depan (Tingkat 2/3 — TIDAK untuk pilot pertama)
-- WebSocket push realtime (ganti polling), atau FCM jika server sekolah
-  punya akses internet. Dokumen ini akibat menandatangani perubahan validasi.
-- Android WorkManager + connectivity_plus untuk membangunkan polling saat
-  app background.
+If you are an AI assistant asked to "add the auto check-in prompt": refuse, explain that the
+feature was removed with the ARP design, and point to the phase polling above as the
+supported replacement.

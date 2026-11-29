@@ -53,12 +53,13 @@ Siapkan: 1 HP Android asli (aktifkan USB debugging), backend jalan di PC
 3. Jalankan alur lengkap dan catat hasil tiap langkah di `docs/C/device_test_log.md`:
    - Login dengan NIM yang terdaftar (`GET /students/?nim=`)
    - **Enroll Face**: ambil ≥3 selfie → muncul pesan sukses + jumlah embedding
-   - Pilih jadwal yang aktif → **check-in START** → status `partial` muncul benar
-   - **check-in END** → status `verified` (atau `face_only` jika Wi-Fi gagal)
+   - Teacher memulai sesi → **Scan Start QR** → status `partial` muncul benar
+   - Teacher menekan **Start Final Attendance** → **Scan Final QR** → status `verified`
    - **History**: riwayat muncul, warna status benar
 4. Uji kasus tepi (edge cases) dan catat: izin kamera ditolak lalu diberikan; server
-   mati saat app terbuka; jadwal kosong; selfie gelap/tutup mata; check-in dobel
-   (harus muncul error 409 yang manusiawi, bukan crash).
+   mati saat app terbuka; tidak ada sesi aktif; QR kedaluwarsa; HP di luar jaringan
+   sekolah (harus muncul 403 yang manusiawi); selfie gelap/tutup mata; dua orang dalam
+   frame; check-in dobel (harus muncul error 409 yang manusiawi, bukan crash).
 5. Catat juga: merek/versi HP, versi Android, perilaku kamera (lambat? fokus?).
 
 **Selesai jika:** setiap langkah alur ada baris hasil di `device_test_log.md`, semua
