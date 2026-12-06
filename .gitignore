@@ -77,3 +77,10 @@ backups/
 !.env.example
 
 wheelhouse_download.log
+
+# AI context files (not part of the project)
+CLAUDE_CONTEXT.txt
+CLAUDE_CONTEXT_UPDATE.txt
+
+# Stray empty file
+NUL
